@@ -1,46 +1,155 @@
-# MultiDrive
+<p align="center">
+  <img src="assets/header.svg" width="100%" alt="MultiDrive — Hugging Face buckets and Telegram channels as Windows drives" />
+</p>
 
-Hugging Face Storage Buckets and Telegram channels as Windows drives, with
-any number of accounts (one drive letter each). Works on every Windows 10/11
-edition through the WinFsp driver.
+<div align="center">
 
-Copyright (C) 2026 Bhikan Deshmukh. Licensed under GPL-3.0-or-later (see
-LICENSE and NOTICE.md).
+Mount **Hugging Face Storage Buckets** and **Telegram private channels** as real Windows drives —<br/>
+**many accounts, one app, files on demand, uploads in the background.**
 
-## Status
+<br/>
 
-Phase 1 (engines + multi-account core + CLI) is in place. Coming next:
-GPUI tray popup and settings/login window, then a file browser window.
+<a href="https://github.com/bhikandeshmukh/multidrive/releases/latest"><img src="https://img.shields.io/github/v/release/bhikandeshmukh/multidrive?style=for-the-badge&color=0b1120&labelColor=1e293b&label=Download&logo=github" alt="Download" /></a>
+<a href="https://github.com/bhikandeshmukh/multidrive/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/bhikandeshmukh/multidrive/build.yml?branch=main&style=for-the-badge&color=0b1120&labelColor=1e293b&label=Build&logo=githubactions&logoColor=38bdf8" alt="Build" /></a>
+<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e293b?style=for-the-badge&logo=windows&logoColor=38bdf8" alt="Windows 10 | 11" />
+<img src="https://img.shields.io/badge/Rust-1e293b?style=for-the-badge&logo=rust&logoColor=white" alt="Rust" />
+<img src="https://img.shields.io/badge/License-GPL--3.0-1e293b?style=for-the-badge&logoColor=22c55e" alt="GPL-3.0" />
 
-## Layout
+</div>
 
-| Path | What |
-| --- | --- |
-| `crates/app` | `multidrive.exe`: accounts, DPAPI secrets, supervisor, CLI (GUI next) |
-| `crates/hf-mount` | Hugging Face hf-mount with a WinFsp backend, live status and storage quota |
-| `crates/tg-engine` | Telegram engine: channel storage, block cache, uploader, WinFsp adapter |
-| `vendor/winfsp-sys` | winfsp-sys patched for MinGW cross-builds |
-| `vendor/nfsserve` | nfsserve fork (NFS backend of hf-mount) |
+<img src="assets/divider.svg" width="100%" alt="" />
 
-## Commands (until the GUI lands)
+## ⬇️ Download
 
+<div align="center">
+
+<a href="https://github.com/bhikandeshmukh/multidrive/releases/latest"><img src="https://img.shields.io/badge/Download%20MultiDrive%20for%20Windows-0b1120?style=for-the-badge&logo=windows&logoColor=38bdf8" alt="Download MultiDrive for Windows" height="42" /></a>
+
+`MultiDrive-windows-x64.zip` · Windows 10 / 11 (Home, Pro, Enterprise) · 64-bit
+
+</div>
+
+1. Download the zip from the [latest release](https://github.com/bhikandeshmukh/multidrive/releases/latest) and extract it.
+2. Open PowerShell in that folder and add an account (the GUI arrives in the next release):
+   ```powershell
+   .\multidrive.exe add-hf      # Hugging Face bucket
+   .\multidrive.exe add-tg      # Telegram channel
+   .\multidrive.exe migrate     # coming from HF Drive / TG Drive
+   ```
+3. Approve one UAC prompt to install the WinFsp driver (first run only). The drive opens in File Explorer.
+
+> SmartScreen may warn because the exe is not code-signed yet: **More info → Run anyway**.
+
+<img src="assets/divider.svg" width="100%" alt="" />
+
+## ✨ Features
+
+| | |
+|---|---|
+| 🗂️ **Real drives** | Every account is its own drive letter (`U:`, `V:`, `T:` …) in File Explorer — open, edit, copy, rename, delete like a local disk. |
+| 👥 **Many accounts** | 2, 3, 4 … Hugging Face and Telegram accounts side by side, each in its own process, so one problem never takes the others down. |
+| ⚡ **Files on demand** | Nothing is downloaded until you open it; only the bytes you read are fetched, then cached locally. |
+| ☁️ **Background uploads** | Copies finish at disk speed; uploads run afterwards and resume after a restart. |
+| 📊 **Live status** | Exact pending files, upload progress, live upload/download speed and real storage usage per account. |
+| 🔐 **Secrets stay local** | HF tokens and Telegram keys are encrypted with Windows DPAPI for your user only. No `.env` files. |
+| 🧩 **Every Windows edition** | Uses the WinFsp driver, so Windows Home works too (no NFS, no admin after setup). |
+| 🔁 **Auto start** | Drives come back at every login; crashed mounts restart by themselves. |
+
+<img src="assets/divider.svg" width="100%" alt="" />
+
+## ⚖️ Hugging Face or Telegram?
+
+| | 🤗 Hugging Face | ✈️ Telegram |
+|---|---|---|
+| **Best for** | Daily work: Excel, documents, images you edit | Archives: backups, videos, raw photo shoots |
+| **Speed** | Fast: range reads + read-ahead, dedup on upload | Slower on free accounts (Telegram throttles non-Premium) |
+| **Editing big files** | Only changed chunks upload (Xet dedup) | Whole file re-uploads |
+| **Free storage** | 100 GB private | No fixed limit |
+| **File size limit** | Practically none | 2 GB per piece (split automatically into 512 MB parts) |
+| **Risk** | Official API | Automated use is a grey area of Telegram's terms — use a separate account |
+
+<img src="assets/divider.svg" width="100%" alt="" />
+
+## 🧠 How it works
+
+```mermaid
+flowchart LR
+    E[File Explorer] -->|WinFsp| M1[multidrive mount hf-work<br/>U:]
+    E -->|WinFsp| M2[multidrive mount tg-archive<br/>T:]
+    S[multidrive server<br/>supervisor] --> M1
+    S --> M2
+    M1 -->|Xet / Hub API| HF[(Hugging Face<br/>bucket)]
+    M2 -->|MTProto| TG[(Telegram<br/>private channel)]
+    M1 --> C1[(local cache)]
+    M2 --> C2[(local cache)]
 ```
-multidrive add-hf          add a Hugging Face account
-multidrive add-tg          add a Telegram account (logs in)
-multidrive list            accounts and state
-multidrive start | stop    all drives
-multidrive enable|disable|remove <id>
-multidrive migrate         import HF Drive and TG Drive setups
+
+- **`multidrive server`** starts at login and keeps one mount process per enabled account running.
+- **Hugging Face accounts** run [hf-mount](https://github.com/huggingface/hf-mount) with a new WinFsp backend, live status and real quota reporting.
+- **Telegram accounts** store each file as documents in a private channel; the folder tree is one pinned, gzipped index that is edited in place, so rename and move are instant.
+
+<img src="assets/divider.svg" width="100%" alt="" />
+
+## 🛠️ Commands
+
+| Command | What it does |
+|---|---|
+| `multidrive` / `multidrive start` | Start all enabled drives |
+| `multidrive add-hf` | Add a Hugging Face account (bucket + write token) |
+| `multidrive add-tg` | Add a Telegram account (API ID/hash from [my.telegram.org](https://my.telegram.org), then phone login) |
+| `multidrive list` | Accounts, drive letters, state, storage used |
+| `multidrive enable \| disable <id>` | Mount or unmount one account |
+| `multidrive remove <id>` | Remove an account (remote files stay untouched) |
+| `multidrive stop` | Finish pending uploads, then unmount everything |
+| `multidrive migrate` | Import the earlier HF Drive / TG Drive setups |
+
+Data lives in `%LOCALAPPDATA%\MultiDrive` — `accounts.json`, one folder per account (cache, logs, status), and `logs\server.log`.
+
+<img src="assets/divider.svg" width="100%" alt="" />
+
+## 🗺️ Roadmap
+
+- [x] Hugging Face engine on WinFsp (every Windows edition)
+- [x] Telegram engine (channel storage, block cache, background uploader)
+- [x] Multi-account core, DPAPI secrets, supervisor, migration
+- [x] Windows CI builds and releases
+- [ ] Tray popup with live activity, Google Drive style (GPUI)
+- [ ] Settings window: add / remove accounts, Telegram login form
+- [ ] File browser window: grid, search, preview, upload / download
+- [ ] Code-signed installer
+
+<img src="assets/divider.svg" width="100%" alt="" />
+
+## 🧰 Build from source
+
+```powershell
+# Windows (MSVC)
+cargo build --release -p multidrive
 ```
 
-## Build
-
-Windows (MSVC): `cargo build --release -p multidrive`
-
-Linux cross-build (MinGW; WinFsp DLL is then linked directly, so
-`winfsp-x64.dll` must sit next to the exe):
-
-```
+```bash
+# Linux → Windows cross-build (MinGW; winfsp-x64.dll must then sit next to the exe)
 export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
 cargo build --release -p multidrive --target x86_64-pc-windows-gnu
+cargo test -p tg-engine
 ```
+
+| Path | What |
+|---|---|
+| `crates/app` | `multidrive.exe` — accounts, DPAPI secrets, supervisor, CLI |
+| `crates/hf-mount` | Hugging Face hf-mount + WinFsp backend, live status, storage quota |
+| `crates/tg-engine` | Telegram engine — index, block cache, uploader, WinFsp adapter |
+| `vendor/` | Patched `winfsp-sys` (MinGW builds) and `nfsserve` |
+
+<img src="assets/divider.svg" width="100%" alt="" />
+
+## 📜 License & credits
+
+**Copyright © 2026 [Bhikan Deshmukh](https://github.com/bhikandeshmukh).** MultiDrive is free software under the
+[GNU GPL v3.0 or later](LICENSE). If you share it or a modified version, keep the copyright notice and the credit in [NOTICE.md](NOTICE.md).
+
+Built on [hf-mount](https://github.com/huggingface/hf-mount) (Apache-2.0, Hugging Face), [WinFsp](https://github.com/winfsp/winfsp) (GPLv3 + FLOSS exception, Bill Zissimopoulos), [winfsp-rs](https://github.com/SnowflakePowered/winfsp-rs) and [grammers](https://github.com/Lonami/grammers).
+
+<p align="center">
+  <img src="assets/footer.svg" width="100%" alt="Thanks for visiting" />
+</p>
