@@ -1,0 +1,92 @@
+[package]
+name = "hf-mount"
+version = "0.15.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Mount Hugging Face Buckets and repos as a local filesystem using FUSE or NFS"
+repository = "https://github.com/huggingface/hf-mount"
+keywords = ["fuse", "nfs", "huggingface", "filesystem", "mount"]
+categories = ["filesystem", "command-line-utilities"]
+
+[dependencies]
+# xet-core crates, pinned to a fixed rev (not branch = "main") so releases are
+# reproducible. Bump deliberately, adapting cached_xet_client.rs to trait changes.
+xet-client = { git = "https://github.com/huggingface/xet-core.git", rev = "23e3af861d17e705003467b8ac8ce50ea5c819c4" }
+xet-core-structures = { git = "https://github.com/huggingface/xet-core.git", rev = "23e3af861d17e705003467b8ac8ce50ea5c819c4" }
+xet-data = { git = "https://github.com/huggingface/xet-core.git", rev = "23e3af861d17e705003467b8ac8ce50ea5c819c4" }
+xet-runtime = { git = "https://github.com/huggingface/xet-core.git", rev = "23e3af861d17e705003467b8ac8ce50ea5c819c4" }
+
+# External crates
+async-trait = "0.1"
+bytes = "1"
+chrono = "0.4"
+clap = { version = "4", features = ["derive", "env"] }
+ctrlc = { version = "3", features = ["termination"] }
+futures = "0.3"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+libc = "0.2"
+nfsserve = { version = "0.11", optional = true }
+percent-encoding = "2"
+reqwest = { version = "0.12", features = ["json", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "process"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+ulid = "1"
+uuid = { version = "1", features = ["v4"] }
+cap-std = "4"
+
+[features]
+default = []
+fuse = ["dep:fuser"]
+nfs = ["dep:nfsserve"]
+winfsp = ["dep:winfsp", "dep:winfsp-sys", "dep:windows"]
+vendored-openssl = ["openssl-sys/vendored"]
+
+# fuser is Unix-only (Linux/macOS FUSE bindings). Gating it as a Unix-target
+# dep means the `fuse` feature is effectively unavailable on Windows; the NFS
+# backend (`hf-mount-nfs`) is the supported path on Windows.
+[target.'cfg(unix)'.dependencies]
+fuser = { version = "0.17", optional = true }
+
+[dependencies.openssl-sys]
+version = "0.9"
+optional = true
+
+[[bin]]
+name = "hf-mount-fuse"
+path = "src/bin/hf-mount-fuse.rs"
+required-features = ["fuse"]
+
+[[bin]]
+name = "hf-mount-winfsp"
+path = "src/bin/hf-mount-winfsp.rs"
+required-features = ["winfsp"]
+
+[[bin]]
+name = "hf-mount-nfs"
+path = "src/bin/hf-mount-nfs.rs"
+required-features = ["nfs"]
+
+[[bin]]
+name = "hf-mount"
+path = "src/bin/hf-mount.rs"
+
+[[bin]]
+name = "hf-mount-fuse-sidecar"
+path = "src/bin/hf-mount-fuse-sidecar.rs"
+required-features = ["fuse"]
+
+[dev-dependencies]
+tempfile = "3"
+
+# WinFsp backend (Windows, every edition). winfsp-sys is vendored to allow the
+# MinGW target (cross-compilation from Linux).
+[target.'cfg(windows)'.dependencies]
+winfsp = { version = "0.12", default-features = false, features = ["handle-util", "system"], optional = true }
+winfsp-sys = { version = "0.12", optional = true }
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_System_Console"], optional = true }
+

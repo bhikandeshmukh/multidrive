@@ -1,0 +1,355 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+
+env:
+  CARGO_TERM_COLOR: always
+  # Integration tests create scratch buckets under this namespace (org), not the
+  # token owner's personal account. The token must have write access to it.
+  HF_BUCKET_NAMESPACE: infra-workloads
+
+permissions: {}
+
+jobs:
+  lint-test:
+    permissions:
+      contents: read
+    name: Lint & Unit Tests
+    runs-on:
+      group: hf-mount-ci-pub
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Configure internal registries
+        run: curl -sSL https://registries.huggingface.tech/setup.sh | bash
+
+      # Pin nightly so rustfmt rules don't drift between CI and contributor machines.
+      # Bump together with the nightly used in `make fmt` / contributor setup.
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: nightly-2026-04-22
+          components: rustfmt
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.95.0
+          components: clippy
+
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fuse3 libfuse3-dev
+
+      - name: Format check
+        run: cargo +nightly-2026-04-22 fmt --check
+
+      - name: Clippy (no features)
+        run: cargo clippy -- -D warnings
+
+      - name: Clippy (NFS)
+        run: cargo clippy --features nfs -- -D warnings
+
+      - name: Clippy (FUSE)
+        run: cargo clippy --features fuse -- -D warnings
+
+      - name: Clippy (all)
+        run: cargo clippy --features fuse,nfs -- -D warnings
+
+      - name: Unit tests
+        run: cargo test --lib --features fuse,nfs
+
+  smoke-test:
+    permissions:
+      contents: read
+    name: Smoke Tests (FUSE + NFS)
+    runs-on:
+      group: hf-mount-ci-pub
+    needs: lint-test
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_ENDPOINT: https://huggingface.co
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Configure internal registries
+        run: curl -sSL https://registries.huggingface.tech/setup.sh | bash
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.95.0
+
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fuse3 libfuse3-dev nfs-common
+          echo 'user_allow_other' | sudo tee -a /etc/fuse.conf
+
+      - name: Build release binaries
+        run: cargo build --release --features fuse,nfs
+
+      - name: Integration tests (buckets)
+        run: cargo test --release --test fuse_ops --test nfs_ops -- --test-threads=1 --nocapture
+
+      - name: Integration tests (repo mount)
+        run: unset HF_TOKEN && cargo test --release --test repo_ops -- --test-threads=1 --nocapture
+
+  smoke-test-windows:
+    name: Smoke Tests (Windows NFS)
+    runs-on: windows-2022
+    needs: lint-test
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_ENDPOINT: https://huggingface.co
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.95.0
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          key: smoke-windows
+
+      - name: Enable Client for NFS feature
+        shell: powershell
+        run: Install-WindowsFeature -Name NFS-Client
+
+      - name: Build hf-mount-nfs
+        shell: powershell
+        run: cargo build --release --no-default-features --features nfs --bin hf-mount-nfs
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hf-mount-windows-x86_64
+          path: target/release/hf-mount-nfs.exe
+          if-no-files-found: error
+
+      - name: Integration tests (NFS, bucket lifecycle)
+        shell: powershell
+        run: cargo test --release --no-default-features --features nfs --test nfs_ops -- --test-threads=1 --nocapture
+
+  fsx:
+    permissions:
+      contents: read
+    name: fsx (data integrity)
+    runs-on:
+      group: hf-mount-ci-pub
+    needs: lint-test
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Configure internal registries
+        run: curl -sSL https://registries.huggingface.tech/setup.sh | bash
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.95.0
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fuse3 libfuse3-dev
+          echo 'user_allow_other' | sudo tee -a /etc/fuse.conf
+      - name: Build
+        run: cargo build --release --features fuse,nfs
+      - name: fsx
+        timeout-minutes: 10
+        run: cargo test --release --test fsx -- --test-threads=1 --nocapture
+
+  xfstests:
+    permissions:
+      contents: read
+    name: xfstests (filesystem exerciser)
+    runs-on:
+      group: hf-mount-ci-pub-m5dn-24xlarge
+    needs: lint-test
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Configure internal registries
+        run: curl -sSL https://registries.huggingface.tech/setup.sh | bash
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.95.0
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fuse3 libfuse3-dev xfsprogs xfsdump attr libaio-dev uuid-dev acl bc
+          echo 'user_allow_other' | sudo tee -a /etc/fuse.conf
+      - name: Build
+        run: cargo build --release --features fuse,nfs
+      - name: xfstests
+        timeout-minutes: 45
+        run: cargo test --release --test xfstests -- --test-threads=1 --nocapture
+
+  pjdfstest:
+    permissions:
+      contents: read
+      pull-requests: write
+    name: POSIX Compliance (pjdfstest)
+    runs-on:
+      group: hf-mount-ci-pub
+    needs: lint-test
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_ENDPOINT: https://huggingface.co
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Configure internal registries
+        run: curl -sSL https://registries.huggingface.tech/setup.sh | bash
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.95.0
+
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fuse3 libfuse3-dev autoconf automake gcc make perl
+          echo 'user_allow_other' | sudo tee -a /etc/fuse.conf
+
+      - name: Build release binaries
+        run: cargo build --release --features fuse,nfs
+
+      - name: Run pjdfstest
+        timeout-minutes: 10
+        run: |
+          set -o pipefail
+          cargo test --release --test pjdfstest -- --nocapture 2>&1 | tee pjdfstest_output.txt
+
+      - name: Post pjdfstest results
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          CLEAN=$(sed 's/\x1b\[[0-9;]*m//g' pjdfstest_output.txt)
+          TABLES=$(echo "$CLEAN" | awk '
+            /^=====*$/ { inside=!inside; print; next }
+            inside { print }
+          ')
+          if [ -z "$TABLES" ]; then
+            echo "No pjdfstest table found in output"
+            exit 0
+          fi
+
+          PR="${{ github.event.pull_request.number }}"
+          MARKER="<!-- pjdfstest-results -->"
+          
+          # Sanitize TABLES content by encoding it as JSON string
+          TABLES_JSON=$(jq -Rs . <<< "$TABLES")
+          
+          BODY=$(jq -rn \
+            --arg marker "$MARKER" \
+            --argjson tables "$TABLES_JSON" \
+            '{marker: $marker, content: ("## POSIX Compliance (pjdfstest)\n\n```\n" + $tables + "\n```")} | .marker + "\n" + .content')
+
+          COMMENT_ID=$(gh api "repos/${{ github.repository }}/issues/${PR}/comments" \
+            --jq ".[] | select(.body | startswith(\"${MARKER}\")) | .id" | head -1)
+
+          if [ -n "$COMMENT_ID" ]; then
+            gh api "repos/${{ github.repository }}/issues/comments/${COMMENT_ID}" \
+              -X PATCH -F body="$BODY"
+            echo "Updated existing comment $COMMENT_ID"
+          else
+            gh pr comment "$PR" --body "$BODY"
+            echo "Created new comment"
+          fi
+
+  bench:
+    permissions:
+      contents: read
+      pull-requests: write
+    name: Benchmarks
+    runs-on:
+      group: hf-mount-ci-pub
+    needs: lint-test
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      HF_ENDPOINT: https://huggingface.co
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Configure internal registries
+        run: curl -sSL https://registries.huggingface.tech/setup.sh | bash
+
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: 1.95.0
+
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fuse3 libfuse3-dev nfs-common
+          echo 'user_allow_other' | sudo tee -a /etc/fuse.conf
+
+      - name: Build release binaries
+        run: cargo build --release --features fuse,nfs
+
+      - name: Install fio
+        run: sudo apt-get install -y fio
+
+      - name: Run benchmarks
+        timeout-minutes: 10
+        run: cargo test --release --test bench --test fio_bench -- --nocapture 2>&1 | tee bench_output.txt
+
+      - name: Post benchmark results
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Strip ANSI codes, then extract only ==== delimited blocks
+          CLEAN=$(sed 's/\x1b\[[0-9;]*m//g' bench_output.txt)
+          TABLES=$(echo "$CLEAN" | awk '
+            /^=====*$/ { inside=!inside; print; next }
+            inside { print }
+          ')
+          if [ -z "$TABLES" ]; then
+            echo "No benchmark table found in output"
+            exit 0
+          fi
+
+          PR="${{ github.event.pull_request.number }}"
+          MARKER="<!-- bench-results -->"
+          
+          # Sanitize TABLES content by encoding it as JSON string
+          TABLES_JSON=$(jq -Rs . <<< "$TABLES")
+          
+          BODY=$(jq -rn \
+            --arg marker "$MARKER" \
+            --argjson tables "$TABLES_JSON" \
+            '{marker: $marker, content: ("## Benchmark Results\n\n```\n" + $tables + "\n```")} | .marker + "\n" + .content')
+
+          # Find existing comment with our marker
+          COMMENT_ID=$(gh api "repos/${{ github.repository }}/issues/${PR}/comments" \
+            --jq ".[] | select(.body | startswith(\"${MARKER}\")) | .id" | head -1)
+
+          if [ -n "$COMMENT_ID" ]; then
+            gh api "repos/${{ github.repository }}/issues/comments/${COMMENT_ID}" \
+              -X PATCH -F body="$BODY"
+            echo "Updated existing comment $COMMENT_ID"
+          else
+            gh pr comment "$PR" --body "$BODY"
+            echo "Created new comment"
+          fi
