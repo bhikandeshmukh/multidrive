@@ -117,6 +117,13 @@ Data lives in `%LOCALAPPDATA%\MultiDrive` — `accounts.json`, one folder per ac
 - [x] File browser window: list and grid, search, preview, upload / download, rename, delete
 - [x] Installer (`MultiDrive-Setup-x64.exe`) with upgrade and uninstall
 - [ ] Code signing (needs a paid certificate; until then SmartScreen shows a warning)
+- [ ] Shared core crate with `uniffi` bindings for mobile (v0.4)
+- [ ] 🐧 Linux — FUSE mounts, same GPUI app, AppImage / .deb / .rpm (v0.5)
+- [ ] 🍎 macOS — NFS mounts, menu-bar icon, signed .dmg; File Provider later (v0.6)
+- [ ] 🤖 Android — Files-app integration (DocumentsProvider), Compose app, background uploads, camera backup, APK (v0.7)
+- [ ] 📱 iPhone / iPad — Files-app integration (File Provider), SwiftUI app, TestFlight (v0.8)
+
+Full plan: [docs/PLATFORMS.md](docs/PLATFORMS.md)
 
 <img src="assets/divider.svg" width="100%" alt="" />
 
