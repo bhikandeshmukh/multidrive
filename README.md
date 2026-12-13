@@ -25,7 +25,7 @@ Mount **Hugging Face Storage Buckets** and **Telegram private channels** as real
 
 <a href="https://github.com/bhikandeshmukh/multidrive/releases/latest"><img src="https://img.shields.io/badge/Download%20MultiDrive%20for%20Windows-0b1120?style=for-the-badge&logo=windows&logoColor=38bdf8" alt="Download MultiDrive for Windows" height="42" /></a>
 
-`MultiDrive-Setup-x64.exe` (installer) or `MultiDrive-windows-x64.zip` (portable) · Windows 10 / 11 (Home, Pro, Enterprise) · 64-bit
+`MultiDrive-Setup-x64.exe` (installer), `multidrive.exe` (single file) or `MultiDrive-windows-x64.zip` (portable) · Windows 10 / 11 (Home, Pro, Enterprise) · 64-bit
 
 </div>
 

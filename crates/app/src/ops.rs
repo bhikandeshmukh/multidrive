@@ -12,15 +12,54 @@ pub fn winfsp_installed() -> bool {
     sys::winfsp_dir().is_some()
 }
 
+const WINFSP_URL: &str = "https://github.com/winfsp/winfsp/releases/download/v2.1/winfsp-2.1.25156.msi";
+const WINFSP_MSI_MIN_BYTES: u64 = 1_000_000;
+
+/// winfsp.msi next to multidrive.exe (installer and zip ship it).
+pub fn bundled_winfsp_msi() -> Option<std::path::PathBuf> {
+    let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    Some(dir.join("winfsp.msi")).filter(|p| p.exists())
+}
+
+/// winfsp.msi from the exe folder, or downloaded from the official WinFsp
+/// release when multidrive.exe was downloaded on its own.
+fn winfsp_msi() -> Result<std::path::PathBuf, String> {
+    if let Some(p) = bundled_winfsp_msi() {
+        return Ok(p);
+    }
+    let dest = crate::accounts::data_dir().join("winfsp.msi");
+    if dest.metadata().map(|m| m.len() >= WINFSP_MSI_MIN_BYTES).unwrap_or(false) {
+        return Ok(dest);
+    }
+    std::fs::create_dir_all(crate::accounts::data_dir()).map_err(|e| e.to_string())?;
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
+    let bytes = rt.block_on(async {
+        let resp = reqwest::get(WINFSP_URL).await.map_err(|e| format!("Cannot download WinFsp: {e}"))?;
+        if !resp.status().is_success() {
+            return Err(format!("Cannot download WinFsp (HTTP {}).", resp.status().as_u16()));
+        }
+        resp.bytes().await.map_err(|e| format!("Cannot download WinFsp: {e}"))
+    })?;
+    if (bytes.len() as u64) < WINFSP_MSI_MIN_BYTES {
+        return Err("The WinFsp download looks incomplete.".into());
+    }
+    let tmp = dest.with_extension("part");
+    std::fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, &dest).map_err(|e| e.to_string())?;
+    Ok(dest)
+}
+
 /// Installs WinFsp with one UAC prompt (msiexec runs elevated).
 pub fn install_winfsp() -> Result<(), String> {
     if winfsp_installed() {
         return Ok(());
     }
+    let msi = winfsp_msi()?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    match sys::run_elevated(&exe, "admin install-winfsp")? {
+    let args = format!("admin install-winfsp \"{}\"", msi.display());
+    match sys::run_elevated(&exe, &args)? {
         0 => Ok(()),
-        16 => Err("winfsp.msi is missing next to multidrive.exe. Reinstall MultiDrive.".into()),
+        16 => Err("winfsp.msi could not be found. Reinstall MultiDrive.".into()),
         code => Err(format!("WinFsp install failed (code {code}). See logs\\winfsp-install.log")),
     }
 }

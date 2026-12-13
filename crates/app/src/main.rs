@@ -41,6 +41,7 @@ fn main() {
     let cmd = args.first().map(|s| s.to_ascii_lowercase()).unwrap_or_default();
     let arg1 = args.get(1).cloned().unwrap_or_default();
 
+    let arg2 = args.get(2).cloned().unwrap_or_default();
     let code = match cmd.as_str() {
         // Background, no console.
         "server" => server::run(),
@@ -51,7 +52,7 @@ fn main() {
                 1
             }
         },
-        "admin" => admin(&arg1),
+        "admin" => admin(&arg1, &arg2),
         // Installer / uninstaller: close the app and stop drives, no window.
         "shutdown" => shutdown(false),
         "uninstall" => shutdown(true),
@@ -117,15 +118,10 @@ pub fn ensure_winfsp() -> bool {
         return true;
     }
     step("Installing WinFsp (file system driver, one UAC prompt)...");
-    let exe = std::env::current_exe().unwrap_or_default();
-    match sys::run_elevated(&exe, "admin install-winfsp") {
-        Ok(0) => {
+    match ops::install_winfsp() {
+        Ok(()) => {
             ok("WinFsp installed.");
             true
-        }
-        Ok(code) => {
-            fail(&format!("WinFsp install failed (code {code}). See logs\\winfsp-install.log"));
-            false
         }
         Err(e) => {
             fail(&e);
@@ -134,14 +130,14 @@ pub fn ensure_winfsp() -> bool {
     }
 }
 
-fn admin(action: &str) -> i32 {
+fn admin(action: &str, msi_arg: &str) -> i32 {
     if !sys::is_admin() {
         return 10;
     }
     match action {
         "install-winfsp" => {
-            let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.to_path_buf()));
-            let Some(msi) = exe_dir.map(|d| d.join("winfsp.msi")).filter(|p| p.exists()) else { return 16 };
+            let given = Some(std::path::PathBuf::from(msi_arg)).filter(|p| !msi_arg.is_empty() && p.exists());
+            let Some(msi) = given.or_else(ops::bundled_winfsp_msi) else { return 16 };
             let _ = std::fs::create_dir_all(accounts::log_dir());
             let log = accounts::log_dir().join("winfsp-install.log");
             let out = sys::run_hidden(
