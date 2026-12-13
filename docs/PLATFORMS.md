@@ -3,6 +3,14 @@
 Windows is done (v0.3). This is how the same Rust code reaches Linux, macOS,
 Android and iPhone, and in which order.
 
+## Decision
+
+- **Phones (Android + iPhone): one Flutter app.** All storage work runs in the Rust core,
+  so Flutter only draws screens; the small native file-provider parts are needed either way.
+- **Desktop (Windows, Linux, macOS): GPUI.** Already shipped on Windows, calls the core
+  directly in Rust, light enough to stay in the tray all day.
+- **Everything shares one Rust core** (`crates/core`).
+
 ## The idea: one Rust core, a native "drive" layer per platform
 
 | Layer | Windows (today) | Linux | macOS | Android | iPhone / iPad |
@@ -98,8 +106,8 @@ more than the native Rust desktop app.
 | Version | Platform | Main work |
 |---|---|---|
 | v0.4 | core split | `crates/core`, `RemoteFs`, `SecretStore`, `flutter_rust_bridge` |
-| v0.5 | Linux | FUSE for Telegram, GPUI build, AppImage / .deb / .rpm |
-| v0.6 | macOS | NFS mounts, menu bar, signed .dmg |
-| v0.7 | Android | Flutter app, DocumentsProvider, background uploads, camera backup, APK |
+| v0.5 | Android | Flutter app, DocumentsProvider, background uploads, camera backup, APK |
+| v0.6 | Linux | FUSE for Telegram, GPUI build, AppImage / .deb / .rpm |
+| v0.7 | macOS | NFS mounts, menu bar, signed .dmg |
 | v0.8 | iPhone / iPad | same Flutter app, File Provider extension, TestFlight |
 | later | macOS | File Provider instead of NFS |

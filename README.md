@@ -117,12 +117,13 @@ Data lives in `%LOCALAPPDATA%\MultiDrive` — `accounts.json`, one folder per ac
 - [x] File browser window: list and grid, search, preview, upload / download, rename, delete
 - [x] Installer (`MultiDrive-Setup-x64.exe`) with upgrade and uninstall
 - [ ] Code signing (needs a paid certificate; until then SmartScreen shows a warning)
-- [ ] Shared core crate with `flutter_rust_bridge` bindings for mobile (v0.4)
-- [ ] 🐧 Linux — FUSE mounts, same GPUI app, AppImage / .deb / .rpm (v0.5)
-- [ ] 🍎 macOS — NFS mounts, menu-bar icon, signed .dmg; File Provider later (v0.6)
-- [ ] 🤖 Android — Flutter app, Files-app integration (DocumentsProvider), background uploads, camera backup, APK (v0.7)
+- [ ] Shared Rust core with `flutter_rust_bridge` bindings (v0.4)
+- [ ] 🤖 Android — Flutter app, Files-app integration (DocumentsProvider), background uploads, camera backup, APK (v0.5)
+- [ ] 🐧 Linux — FUSE mounts, same GPUI app, AppImage / .deb / .rpm (v0.6)
+- [ ] 🍎 macOS — NFS mounts, menu-bar icon, signed .dmg; File Provider later (v0.7)
 - [ ] 📱 iPhone / iPad — same Flutter app, Files-app integration (File Provider), TestFlight (v0.8)
 
+Phones use one Flutter app, desktops use GPUI, and both run the same Rust core.
 Full plan: [docs/PLATFORMS.md](docs/PLATFORMS.md)
 
 <img src="assets/divider.svg" width="100%" alt="" />
