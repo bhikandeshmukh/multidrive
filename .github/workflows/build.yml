@@ -24,6 +24,12 @@ jobs:
       - name: Build (MSVC, WinFsp delay-loaded)
         run: cargo build --release -p multidrive --target x86_64-pc-windows-msvc
 
+      - name: Check the exe starts without WinFsp installed
+        shell: pwsh
+        run: |
+          $p = Start-Process target/x86_64-pc-windows-msvc/release/multidrive.exe -ArgumentList version -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "multidrive.exe failed to start (exit $($p.ExitCode)); WinFsp must be delay-loaded" }
+
       - name: Test
         run: cargo test -p tg-engine --target x86_64-pc-windows-msvc
 

@@ -46,6 +46,11 @@ fn main() {
             }
         },
         "admin" => admin(&arg1),
+        // Used by CI to prove the exe starts on a PC without WinFsp.
+        "version" | "--version" => {
+            println!("multidrive {}", env!("CARGO_PKG_VERSION"));
+            0
+        }
 
         // Interactive.
         "" | "start" => console("MultiDrive", start),
