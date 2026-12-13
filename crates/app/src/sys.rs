@@ -243,11 +243,15 @@ pub fn process_running(image: &str) -> bool {
 }
 
 /// Opens a path or URL with the default handler (Explorer, browser, Notepad).
+/// ShellExecuteW (not `cmd /c start`) so names with & ^ % ( ) work.
 pub fn open(target: &str) {
-    let _ = Command::new(system32("cmd.exe"))
-        .args(["/c", "start", "", target])
-        .creation_flags(CREATE_NO_WINDOW)
-        .spawn();
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    let verb = wide("open");
+    let file = wide(target);
+    unsafe {
+        ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL);
+    }
 }
 
 /// Posts WM_CLOSE to the window of a given class (used to close old tray icons).

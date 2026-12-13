@@ -41,7 +41,13 @@ fn run_hf(acc: &Account, bucket: &str) -> Result<(), String> {
     args.extend(["bucket".to_string(), bucket.to_string(), acc.drive()]);
 
     let s = hf_mount::setup::setup_from(args, false);
-    hf_mount::winfsp_fs::mount_winfsp(s.virtual_fs.clone(), s.runtime.clone(), &acc.drive(), s.read_only, &acc.label)
+    #[cfg(windows)]
+    return hf_mount::winfsp_fs::mount_winfsp(s.virtual_fs.clone(), s.runtime.clone(), &acc.drive(), s.read_only, &acc.label);
+    #[cfg(not(windows))]
+    {
+        drop(s);
+        Err("Drives can only be mounted on Windows.".into())
+    }
 }
 
 fn run_tg(acc: &Account, api_id: i32) -> Result<(), String> {

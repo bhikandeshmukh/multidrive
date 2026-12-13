@@ -46,10 +46,21 @@ jobs:
           Copy-Item winfsp.msi, LICENSE, NOTICE.md, README.md dist/MultiDrive/
           Compress-Archive -Path dist/MultiDrive -DestinationPath dist/MultiDrive-windows-x64.zip
 
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          $v = (Select-String -Path crates/app/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          & $iscc "/DAppVersion=$v" "/DDistDir=..\dist\MultiDrive" installer\multidrive.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+
       - uses: actions/upload-artifact@v4
         with:
           name: MultiDrive-windows-x64
-          path: dist/MultiDrive-windows-x64.zip
+          path: |
+            dist/MultiDrive-windows-x64.zip
+            dist/MultiDrive-Setup-x64.exe
 
       # A release is published for every new version in crates/app/Cargo.toml
       # (tag v<version>, created by the action on the pushed commit).
@@ -73,5 +84,7 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: MultiDrive ${{ steps.version.outputs.tag }}
-          files: dist/MultiDrive-windows-x64.zip
+          files: |
+            dist/MultiDrive-Setup-x64.exe
+            dist/MultiDrive-windows-x64.zip
           generate_release_notes: true

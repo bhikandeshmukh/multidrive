@@ -29,7 +29,7 @@ pub enum Kind {
     Tg { channel: String, api_id: i32 },
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Account {
     /// Stable slug, also the folder name under data_dir()/accounts.
     pub id: String,

@@ -25,20 +25,15 @@ Mount **Hugging Face Storage Buckets** and **Telegram private channels** as real
 
 <a href="https://github.com/bhikandeshmukh/multidrive/releases/latest"><img src="https://img.shields.io/badge/Download%20MultiDrive%20for%20Windows-0b1120?style=for-the-badge&logo=windows&logoColor=38bdf8" alt="Download MultiDrive for Windows" height="42" /></a>
 
-`MultiDrive-windows-x64.zip` · Windows 10 / 11 (Home, Pro, Enterprise) · 64-bit
+`MultiDrive-Setup-x64.exe` (installer) or `MultiDrive-windows-x64.zip` (portable) · Windows 10 / 11 (Home, Pro, Enterprise) · 64-bit
 
 </div>
 
-1. Download the zip from the [latest release](https://github.com/bhikandeshmukh/multidrive/releases/latest) and extract it.
-2. Open PowerShell in that folder and add an account (the GUI arrives in the next release):
-   ```powershell
-   .\multidrive.exe add-hf      # Hugging Face bucket
-   .\multidrive.exe add-tg      # Telegram channel
-   .\multidrive.exe migrate     # coming from HF Drive / TG Drive
-   ```
-3. Approve one UAC prompt to install the WinFsp driver (first run only). The drive opens in File Explorer.
+1. Download **MultiDrive-Setup-x64.exe** from the [latest release](https://github.com/bhikandeshmukh/multidrive/releases/latest) and run it (no admin needed).
+2. MultiDrive opens. Click **Hugging Face** or **Telegram** and fill in the form — Telegram login (phone → code → password) happens right in the app.
+3. Approve one UAC prompt to install the WinFsp driver (first time only). Your drive appears in File Explorer and a MultiDrive icon sits in the tray.
 
-> SmartScreen may warn because the exe is not code-signed yet: **More info → Run anyway**.
+> SmartScreen may warn because the exe is not code-signed: **More info → Run anyway**.
 
 <img src="assets/divider.svg" width="100%" alt="" />
 
@@ -54,6 +49,7 @@ Mount **Hugging Face Storage Buckets** and **Telegram private channels** as real
 | 🔐 **Secrets stay local** | HF tokens and Telegram keys are encrypted with Windows DPAPI for your user only. No `.env` files. |
 | 🧩 **Every Windows edition** | Uses the WinFsp driver, so Windows Home works too (no NFS, no admin after setup). |
 | 🔁 **Auto start** | Drives come back at every login; crashed mounts restart by themselves. |
+| 🖥️ **Desktop app** | Tray icon with a Google Drive style status panel, a Drives dashboard, a file browser (search, preview, upload, download, rename, delete), activity logs and settings — built with GPUI. |
 
 <img src="assets/divider.svg" width="100%" alt="" />
 
@@ -94,7 +90,10 @@ flowchart LR
 
 | Command | What it does |
 |---|---|
-| `multidrive` / `multidrive start` | Start all enabled drives |
+| `multidrive` | Open the app (tray + window) |
+| `multidrive --tray` | Start in the tray only (used at Windows sign-in) |
+| `multidrive start-cli` | Start all enabled drives from a console |
+| `multidrive shutdown` | Close the app and stop all drives (used by the installer) |
 | `multidrive add-hf` | Add a Hugging Face account (bucket + write token) |
 | `multidrive add-tg` | Add a Telegram account (API ID/hash from [my.telegram.org](https://my.telegram.org), then phone login) |
 | `multidrive list` | Accounts, drive letters, state, storage used |
@@ -113,10 +112,11 @@ Data lives in `%LOCALAPPDATA%\MultiDrive` — `accounts.json`, one folder per ac
 - [x] Telegram engine (channel storage, block cache, background uploader)
 - [x] Multi-account core, DPAPI secrets, supervisor, migration
 - [x] Windows CI builds and releases
-- [ ] Tray popup with live activity, Google Drive style (GPUI)
-- [ ] Settings window: add / remove accounts, Telegram login form
-- [ ] File browser window: grid, search, preview, upload / download
-- [ ] Code-signed installer
+- [x] Tray popup with live activity, Google Drive style (GPUI)
+- [x] Settings window: add / edit / remove accounts, Telegram login form
+- [x] File browser window: list and grid, search, preview, upload / download, rename, delete
+- [x] Installer (`MultiDrive-Setup-x64.exe`) with upgrade and uninstall
+- [ ] Code signing (needs a paid certificate; until then SmartScreen shows a warning)
 
 <img src="assets/divider.svg" width="100%" alt="" />
 
@@ -136,7 +136,8 @@ cargo test -p tg-engine
 
 | Path | What |
 |---|---|
-| `crates/app` | `multidrive.exe` — accounts, DPAPI secrets, supervisor, CLI |
+| `crates/app` | `multidrive.exe` — GPUI desktop app (`src/gui`), accounts, DPAPI secrets, supervisor, CLI |
+| `installer/` | Inno Setup script for `MultiDrive-Setup-x64.exe` |
 | `crates/hf-mount` | Hugging Face hf-mount + WinFsp backend, live status, storage quota |
 | `crates/tg-engine` | Telegram engine — index, block cache, uploader, WinFsp adapter |
 | `vendor/` | Patched `winfsp-sys` (MinGW builds) and `nfsserve` |
@@ -148,7 +149,7 @@ cargo test -p tg-engine
 **Copyright © 2026 [Bhikan Deshmukh](https://github.com/bhikandeshmukh).** MultiDrive is free software under the
 [GNU GPL v3.0 or later](LICENSE). If you share it or a modified version, keep the copyright notice and the credit in [NOTICE.md](NOTICE.md).
 
-Built on [hf-mount](https://github.com/huggingface/hf-mount) (Apache-2.0, Hugging Face), [WinFsp](https://github.com/winfsp/winfsp) (GPLv3 + FLOSS exception, Bill Zissimopoulos), [winfsp-rs](https://github.com/SnowflakePowered/winfsp-rs) and [grammers](https://github.com/Lonami/grammers).
+Built on [hf-mount](https://github.com/huggingface/hf-mount) (Apache-2.0, Hugging Face), [WinFsp](https://github.com/winfsp/winfsp) (GPLv3 + FLOSS exception, Bill Zissimopoulos), [winfsp-rs](https://github.com/SnowflakePowered/winfsp-rs), [grammers](https://github.com/Lonami/grammers), [GPUI](https://github.com/zed-industries/zed) / [GPUI Kit](https://github.com/longbridge/gpui-kit) and [tray-icon](https://github.com/tauri-apps/tray-icon).
 
 <p align="center">
   <img src="assets/footer.svg" width="100%" alt="Thanks for visiting" />

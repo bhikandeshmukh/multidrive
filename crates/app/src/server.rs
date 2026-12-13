@@ -4,13 +4,16 @@
 
 use std::collections::HashMap;
 use std::fs;
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 use crate::accounts::{data_dir, log_dir, Accounts};
-use crate::sys::{self, CREATE_NO_WINDOW};
+use crate::sys;
+#[cfg(windows)]
+use crate::sys::CREATE_NO_WINDOW;
 
 pub const SERVER_MUTEX: &str = "Local\\MultiDriveServer";
 
@@ -37,6 +40,8 @@ struct Slot {
     quick_failures: u32,
     next_start: Instant,
     stopping_since: Option<Instant>,
+    /// Settings the running mount was started with; a change restarts it.
+    fingerprint: String,
 }
 
 fn spawn_mount(id: &str) -> Result<Child, String> {
@@ -47,13 +52,11 @@ fn spawn_mount(id: &str) -> Result<Child, String> {
     let log = fs::File::create(acc.log_file()).map_err(|e| e.to_string())?;
     let log_err = log.try_clone().map_err(|e| e.to_string())?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    Command::new(exe)
-        .args(["mount", id])
-        .stdin(Stdio::null())
-        .stdout(log)
-        .stderr(log_err)
-        .creation_flags(CREATE_NO_WINDOW)
-        .spawn()
+    let mut cmd = Command::new(exe);
+    cmd.args(["mount", id]).stdin(Stdio::null()).stdout(log).stderr(log_err);
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    cmd.spawn()
         .map_err(|e| e.to_string())
 }
 
@@ -78,7 +81,9 @@ pub fn run() -> i32 {
                 quick_failures: 0,
                 next_start: Instant::now(),
                 stopping_since: None,
+                fingerprint: String::new(),
             });
+            let fingerprint = serde_json::to_string(acc).unwrap_or_default();
 
             // Reap exited children.
             if let Some(child) = slot.child.as_mut() {
@@ -106,11 +111,24 @@ pub fn run() -> i32 {
                         log(&format!("[{}] started {} on {}.", acc.id, acc.target(), acc.drive()));
                         slot.child = Some(child);
                         slot.started = Instant::now();
+                        slot.fingerprint = fingerprint.clone();
                     }
                     Err(e) => {
                         log(&format!("[{}] cannot start: {e}", acc.id));
                         slot.next_start = Instant::now() + Duration::from_secs(30);
                     }
+                }
+            }
+
+            // Edited settings (letter, name, cache, read-only): restart the mount.
+            if want && slot.child.is_some() && slot.stopping_since.is_none() && slot.fingerprint != fingerprint {
+                log(&format!("[{}] settings changed; restarting.", acc.id));
+                let _ = fs::write(acc.stop_file(), b"stop");
+                slot.stopping_since = Some(Instant::now());
+            }
+            if want && slot.stopping_since.is_some_and(|t| t.elapsed() > Duration::from_secs(180)) {
+                if let Some(c) = slot.child.as_mut() {
+                    let _ = c.kill();
                 }
             }
 

@@ -4,6 +4,7 @@
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+#[cfg(windows)]
 use windows_sys::Win32::System::Console::{
     AllocConsole, AttachConsole, GetConsoleMode, GetStdHandle, SetConsoleMode, SetConsoleTitleW, ATTACH_PARENT_PROCESS,
     ENABLE_VIRTUAL_TERMINAL_PROCESSING, STD_OUTPUT_HANDLE,
@@ -18,6 +19,10 @@ const RESET: &str = "\x1b[0m";
 static OWN_CONSOLE: AtomicBool = AtomicBool::new(false);
 
 /// Attaches to the parent console (when started from cmd/PowerShell) or opens a new one.
+#[cfg(not(windows))]
+pub fn init_console(_title: &str) {}
+
+#[cfg(windows)]
 pub fn init_console(title: &str) {
     unsafe {
         if AttachConsole(ATTACH_PARENT_PROCESS) == 0 {

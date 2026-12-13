@@ -1,6 +1,6 @@
 [package]
 name = "multidrive"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "MultiDrive: Hugging Face buckets and Telegram channels as Windows drives, many accounts"
 license = "GPL-3.0-or-later"
@@ -17,12 +17,17 @@ hf-mount = { path = "../hf-mount", default-features = false, features = ["winfsp
 tg-engine = { path = "../tg-engine" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+reqwest = { version = "0.12", features = ["json"] }
+gpui-kit = "0.13"
 tokio = { version = "1", features = ["full"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-winreg = "0.52"
 
-[dependencies.windows-sys]
+[target.'cfg(windows)'.dependencies]
+winreg = "0.52"
+tray-icon = "0.28"
+
+[target.'cfg(windows)'.dependencies.windows-sys]
 version = "0.59"
 features = [
     "Win32_Foundation",

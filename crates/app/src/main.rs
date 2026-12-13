@@ -18,10 +18,16 @@
 
 mod accounts;
 mod engine;
+mod gui;
 mod migrate;
+mod ops;
 mod secrets;
 mod server;
 mod status;
+#[cfg(windows)]
+mod sys;
+#[cfg(not(windows))]
+#[path = "sys_stub.rs"]
 mod sys;
 mod ui;
 
@@ -46,14 +52,21 @@ fn main() {
             }
         },
         "admin" => admin(&arg1),
+        // Installer / uninstaller: close the app and stop drives, no window.
+        "shutdown" => shutdown(false),
+        "uninstall" => shutdown(true),
         // Used by CI to prove the exe starts on a PC without WinFsp.
         "version" | "--version" => {
             println!("multidrive {}", env!("CARGO_PKG_VERSION"));
             0
         }
 
-        // Interactive.
-        "" | "start" => console("MultiDrive", start),
+        // Desktop app (tray + windows).
+        "" | "start" | "gui" | "open" => gui::run(true),
+        "--tray" | "tray" => gui::run(false),
+
+        // Command line.
+        "start-cli" => console("MultiDrive", start),
         "stop" => console("MultiDrive", stop),
         "list" | "status" => console("MultiDrive", list),
         "add-hf" => console("MultiDrive - add Hugging Face account", add_hf),
@@ -63,11 +76,25 @@ fn main() {
         "remove" => console("MultiDrive", || remove(&arg1)),
         "migrate" => console("MultiDrive - import", migrate::run),
         _ => console("MultiDrive", || {
-            println!("Usage: multidrive [start|stop|list|add-hf|add-tg|enable <id>|disable <id>|remove <id>|migrate]");
+            println!("Usage: multidrive [open|--tray|start-cli|stop|list|add-hf|add-tg|enable <id>|disable <id>|remove <id>|migrate|version]");
             2
         }),
     };
     std::process::exit(code);
+}
+
+/// Closes the desktop app, stops all drives (pending uploads finish first)
+/// and, for `uninstall`, removes the autostart entry. Never asks anything.
+fn shutdown(uninstall: bool) -> i32 {
+    let _ = std::fs::create_dir_all(accounts::data_dir());
+    let _ = std::fs::write(gui::quit_flag(), b"quit");
+    let stopped = ops::stop_all();
+    sys::wait_until(Duration::from_secs(10), || !sys::mutex_exists(gui::GUI_MUTEX));
+    let _ = std::fs::remove_file(gui::quit_flag());
+    if uninstall {
+        sys::remove_autostart("MultiDrive");
+    }
+    if stopped { 0 } else { 1 }
 }
 
 fn console(title: &str, f: impl FnOnce() -> i32) -> i32 {
@@ -141,10 +168,7 @@ fn start() -> i32 {
     if !ensure_winfsp() {
         return 6;
     }
-    let exe = std::env::current_exe().unwrap_or_default();
-    let autostart = format!("\"{}\" server", exe.display());
-    let _ = sys::set_autostart("MultiDrive", &autostart);
-    if let Err(e) = server::ensure_started() {
+    if let Err(e) = ops::start_all() {
         fail(&format!("Cannot start: {e}"));
         return 2;
     }

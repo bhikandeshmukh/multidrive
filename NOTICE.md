@@ -26,4 +26,5 @@ These parts keep their own licenses:
 | winfsp-sys / winfsp-rs | `vendor/winfsp-sys`, crates.io | GPL-3.0 |
 | WinFsp driver (installer shipped unmodified) | `winfsp.msi` in releases | GPLv3 with FLOSS exception, (c) Bill Zissimopoulos |
 | grammers (Telegram client) | crates.io | MIT / Apache-2.0 |
-| GPUI, gpui-component | crates.io | Apache-2.0 |
+| GPUI (gpui-pre) and GPUI Kit (gpui-kit, gpui-component, Lucide icons) | crates.io | Apache-2.0 (Lucide: ISC) |
+| tray-icon / muda | crates.io | MIT / Apache-2.0 |
