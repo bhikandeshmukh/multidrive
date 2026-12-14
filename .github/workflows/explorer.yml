@@ -1,0 +1,36 @@
+name: explorer
+
+# MultiDrive Explorer: the rustyfiles file manager (MIT, Ozer Guzel),
+# limited to MultiDrive's drives. Built on its own until it is part of the installer.
+on:
+  push:
+    branches: [main]
+    paths: ["explorer/**", ".github/workflows/explorer.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: explorer
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: explorer
+
+      - name: Build
+        run: cargo build --release -p rf-app --bin multidrive-explorer
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: multidrive-explorer
+          path: |
+            explorer/target/release/multidrive-explorer.exe
+            explorer/LICENSE
+          if-no-files-found: error
