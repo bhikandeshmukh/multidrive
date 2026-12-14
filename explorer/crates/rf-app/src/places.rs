@@ -731,9 +731,9 @@ impl Places {
             // MultiDrive: only the drives MultiDrive mounts
             let md = crate::multidrive::letters();
             let drives: Vec<_> = rf_win::drives::visible_drives().into_iter().filter(|d| md.contains(&d.letter.to_ascii_uppercase())).collect();
-            let (pinned, user_folders) = (Vec::new(), Vec::new());
-            let libraries = Vec::new();
-            let network = Vec::new();
+            let (pinned, user_folders): (Vec<Pinned>, Vec<(KnownFolder, Pinned)>) = (Vec::new(), Vec::new());
+            let libraries: Vec<rf_win::libraries::Library> = Vec::new();
+            let network: Vec<(String, PathBuf)> = Vec::new();
             log::debug!("places: pins, drives, libraries and network read in {} ms", t.elapsed().as_millis());
             (pinned, user_folders, drives, libraries, network)
         });

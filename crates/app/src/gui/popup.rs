@@ -90,7 +90,12 @@ impl Render for Popup {
                     )
                     .on_click(move |_, window, cx| {
                         let d = drive.clone();
-                        close_and(cx, window, move |_| super::reveal(&format!("{d}\\")));
+                        close_and(cx, window, move |_| {
+                            let root = format!("{d}\\");
+                            if !super::open_explorer(Some(&root)) {
+                                super::reveal(&root);
+                            }
+                        });
                     }),
             );
         }

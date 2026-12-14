@@ -203,6 +203,20 @@ pub fn toggle_popup(cx: &mut App) {
     .detach();
 }
 
+/// MultiDrive Explorer (the rustyfiles-based file manager) next to multidrive.exe.
+pub fn explorer_exe() -> Option<std::path::PathBuf> {
+    let exe = std::env::current_exe().ok()?.parent()?.join("multidrive-explorer.exe");
+    exe.is_file().then_some(exe)
+}
+
+/// Opens MultiDrive Explorer on a drive (or on its drives page). False when
+/// it is not installed, so the caller can use the built-in browser.
+pub fn open_explorer(path: Option<&str>) -> bool {
+    let Some(exe) = explorer_exe() else { return false };
+    let args: Vec<&str> = path.into_iter().collect();
+    crate::sys::spawn_detached(&exe, &args).is_ok()
+}
+
 /// Opens a drive (or any folder) in File Explorer.
 pub fn reveal(path: &str) {
     crate::sys::open(path);

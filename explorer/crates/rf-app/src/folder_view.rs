@@ -1921,7 +1921,7 @@ impl FolderView {
         // MultiDrive: nothing outside its drives; such a place opens the drives page
         let to = match &to {
             Location::Path(p) | Location::DiskUsage(p) | Location::Search { root: p, .. } if !crate::multidrive::allowed(p) => Location::Home,
-            Location::Library { .. } | Location::Shell { .. } => Location::Home,
+            Location::Library { .. } | Location::Shell { .. } | Location::RecycleBin => Location::Home,
             _ => to,
         };
         let anim_kind = crate::nav_anim::classify_navigation(self.location(), &to);

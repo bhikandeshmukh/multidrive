@@ -1915,7 +1915,8 @@ impl Default for Settings {
             sidebar_medium: false,
             sidebar_extra_compact: false,
             explorer_sidebar_width: None,
-            sidebar_hidden: Vec::new(),
+            // MultiDrive: only its drives; no Recycle Bin, cloud folders of other apps, libraries or network places
+            sidebar_hidden: ["recycle", "cloud", "libraries", "network"].map(String::from).to_vec(),
             sidebar_folded: Vec::new(),
             drive_places: Vec::new(),
             drive_place_icons: Vec::new(),
