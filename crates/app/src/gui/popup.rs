@@ -7,7 +7,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::model::{self, Model};
-use super::theme::{icon, Palette, RADIUS, RADIUS_SM};
+use super::theme::{Palette, RADIUS, RADIUS_SM};
 use super::widgets::*;
 use super::Page;
 use crate::status;
@@ -117,7 +117,7 @@ impl Render for Popup {
                     .py_3()
                     .gap_3()
                     .items_center()
-                    .child(icon(L::HardDrive, 20., p.accent))
+                    .child(logo(28.))
                     .child(
                         v_flex()
                             .flex_1()

@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="assets/logo.svg" width="112" alt="MultiDrive logo" />
+</p>
+
+<p align="center">
   <img src="assets/header-v2.svg" width="100%" alt="MultiDrive — Hugging Face buckets and Telegram channels as Windows drives" />
 </p>
 

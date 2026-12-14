@@ -21,12 +21,7 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         titleSpacing: 16,
         title: Row(children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
-            child: Center(child: DriveIcon(size: 20, color: c.accent)),
-          ),
+          Image.asset('assets/logo.png', width: 32, height: 32),
           const SizedBox(width: 10),
           const Text('MultiDrive'),
         ]),
@@ -124,12 +119,7 @@ class _Empty extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
-            child: Center(child: DriveIcon(size: 40, color: c.accent)),
-          ),
+          Image.asset('assets/logo.png', width: 88, height: 88),
           const SizedBox(height: 20),
           Text('No drives yet', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: c.text)),
           const SizedBox(height: 8),

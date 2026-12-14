@@ -190,6 +190,7 @@ impl MainWindow {
                     .h_full()
                     .items_end()
                     .gap_1()
+                    .child(div().mb(px(7.)).mr_1().child(logo(22.)))
                     .child(
                         div()
                             .id("sidebar-toggle")
@@ -1029,7 +1030,7 @@ impl MainWindow {
                 card(p).p_5().child(
                     h_flex()
                         .gap_4()
-                        .child(div().size(px(64.)).rounded(RADIUS).bg(p.accent.opacity(0.15)).flex().items_center().justify_center().child(icon(L::HardDrive, 32., p.accent)))
+                        .child(logo(72.))
                         .child(
                             v_flex()
                                 .gap_1()

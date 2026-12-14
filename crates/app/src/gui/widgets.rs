@@ -274,3 +274,12 @@ pub fn progress_bar(fraction: f32, p: &Palette) -> Div {
         .bg(p.hover)
         .child(div().h_full().rounded_full().bg(p.accent).w(relative(f)))
 }
+
+/// The MultiDrive logo (tools/brand/make_logo.py), `size` px square.
+pub fn logo(size: f32) -> impl IntoElement {
+    static LOGO: std::sync::OnceLock<std::sync::Arc<Image>> = std::sync::OnceLock::new();
+    let image = LOGO
+        .get_or_init(|| std::sync::Arc::new(Image::from_bytes(ImageFormat::Png, include_bytes!("../../res/logo-256.png").to_vec())))
+        .clone();
+    img(image).size(px(size)).flex_none()
+}

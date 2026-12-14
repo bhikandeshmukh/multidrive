@@ -7,7 +7,7 @@ import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
 
-const appVersion = '0.1.0';
+const appVersion = '0.1.1';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -76,12 +76,7 @@ class SettingsScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Row(children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
-                  child: Center(child: DriveIcon(size: 30, color: c.accent)),
-                ),
+                Image.asset('assets/logo.png', width: 56, height: 56),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
