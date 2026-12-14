@@ -59,10 +59,31 @@ pub fn quit_flag() -> std::path::PathBuf {
 
 /// Runs the app. `show_window` false = start in the tray only (autostart).
 pub fn run(show_window: bool) -> i32 {
-    // Second launch: ask the running app to show its window, then exit.
+    run_inner(show_window, None)
+}
+
+/// Runs the app on a page ("addhf", "addtg"): `multidrive add [hf|tg]`.
+pub fn run_page(page: &str) -> i32 {
+    run_inner(true, Some(page.to_string()))
+}
+
+fn page_named(name: &str) -> Option<Page> {
+    match name {
+        "files" => Some(Page::Files(None)),
+        "activity" => Some(Page::Activity),
+        "settings" => Some(Page::Settings),
+        "about" => Some(Page::About),
+        "addhf" => Some(Page::AddHf),
+        "addtg" => Some(Page::AddTg),
+        _ => None,
+    }
+}
+
+fn run_inner(show_window: bool, start_page: Option<String>) -> i32 {
+    // Second launch: ask the running app to show its window (on a page), then exit.
     if !crate::sys::single_instance(GUI_MUTEX) {
         let _ = std::fs::create_dir_all(crate::accounts::data_dir());
-        let _ = std::fs::write(show_flag(), b"show");
+        let _ = std::fs::write(show_flag(), start_page.as_deref().unwrap_or("show").as_bytes());
         return 0;
     }
     let _ = std::fs::remove_file(show_flag());
@@ -87,16 +108,8 @@ pub fn run(show_window: bool) -> i32 {
         tray::install(cx);
 
         if show_window || model.read(cx).accounts.is_empty() {
-            let demo_page = std::env::var("MULTIDRIVE_DEMO").ok().and_then(|p| match p.as_str() {
-                "files" => Some(Page::Files(None)),
-                "activity" => Some(Page::Activity),
-                "settings" => Some(Page::Settings),
-                "about" => Some(Page::About),
-                "addhf" => Some(Page::AddHf),
-                "addtg" => Some(Page::AddTg),
-                _ => None,
-            });
-            open_main(cx, demo_page);
+            let page = std::env::var("MULTIDRIVE_DEMO").ok().and_then(|p| page_named(&p)).or_else(|| start_page.as_deref().and_then(page_named));
+            open_main(cx, page);
         }
 
         // "Show window" requests from a second launch; "quit" from the installer.
@@ -108,8 +121,9 @@ pub fn run(show_window: bool) -> i32 {
                 break;
             }
             if show_flag().exists() {
+                let wanted = std::fs::read_to_string(show_flag()).unwrap_or_default();
                 let _ = std::fs::remove_file(show_flag());
-                cx.update(|cx| open_main(cx, None));
+                cx.update(|cx| open_main(cx, page_named(wanted.trim())));
             }
         })
         .detach();

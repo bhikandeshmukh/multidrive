@@ -7685,7 +7685,8 @@ impl Workspace {
         // network drives under Network instead (discussion 1174): their rows are made with the others and put there below
         let net_apart = shown("network") && cx.global::<crate::settings::Settings>().sidebar_network_drives_apart;
         let is_net = |d: &rf_win::drives::Drive| net_apart && d.kind == rf_win::drives::DriveKind::Network;
-        if drives.iter().any(|d| !is_net(d)) || !drive_places.is_empty() {
+        // MultiDrive: the Drives section always shows, with its "Add drive" row, also with no drive yet
+        if shown("drives") || drives.iter().any(|d| !is_net(d)) || !drive_places.is_empty() {
             col = col.child(self.sidebar_fold(header(t!("Sürücüler")), t!("Sürücüler"), "drives", drives_folded, rail, p, cx));
         }
         // (a folded section's rows are not made at all; the network drives listed under Network go with that section, not this one)
@@ -7758,6 +7759,26 @@ impl Workspace {
                 cx,
                 crate::icon_theme::FOLDER_NAMES,
             ));
+        }
+        // MultiDrive: "Add drive" opens MultiDrive's add page (Hugging Face bucket or Telegram channel)
+        if shown("drives") && !drives_folded {
+            col = col.child(
+                h_flex()
+                    .id("sb-md-add-drive")
+                    .mx_1()
+                    .px_2()
+                    .h(px(30.))
+                    .gap_2()
+                    .items_center()
+                    .rounded(theme::RADIUS_SM)
+                    .text_sm()
+                    .text_color(p.accent)
+                    .hover(|s| s.bg(p.hover))
+                    .cursor_pointer()
+                    .child(Icon::new(L::Plus).size(px(16.)).text_color(p.accent))
+                    .when(!rail, |r| r.child("Add drive"))
+                    .on_click(|_, _, _| crate::multidrive::open_add_drive()),
+            );
         }
         // phones and cameras under This PC (issue 49: "The phone also doesn't show up as a location in sidebar"); they are no roots of
         // the folder tree, so they are listed with the tree on too

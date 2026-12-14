@@ -55,3 +55,17 @@ pub fn allowed(path: &Path) -> bool {
     let letter = (b[0] as char).to_ascii_uppercase();
     letters().contains(&letter)
 }
+
+/// Opens MultiDrive's "Add drive" page (multidrive.exe next to this exe;
+/// a running MultiDrive shows its window on that page).
+pub fn open_add_drive() {
+    let Some(exe) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.join("multidrive.exe"))) else { return };
+    let mut cmd = std::process::Command::new(exe);
+    cmd.arg("add");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0000_0008); // DETACHED_PROCESS
+    }
+    let _ = cmd.spawn();
+}

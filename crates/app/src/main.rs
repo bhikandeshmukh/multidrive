@@ -65,6 +65,10 @@ fn main() {
         // Desktop app (tray + windows).
         "" | "start" | "gui" | "open" => gui::run(true),
         "--tray" | "tray" => gui::run(false),
+        "add" => gui::run_page(match args.get(1).map(String::as_str) {
+            Some("tg") | Some("telegram") => "addtg",
+            _ => "addhf",
+        }),
 
         // Command line.
         "start-cli" => console("MultiDrive", start),
