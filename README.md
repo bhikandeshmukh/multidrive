@@ -127,7 +127,8 @@ Data lives in `%LOCALAPPDATA%\MultiDrive` — `accounts.json`, one folder per ac
 - [x] Installer (`MultiDrive-Setup-x64.exe`) with upgrade and uninstall
 - [ ] Code signing (needs a paid certificate; until then SmartScreen shows a warning)
 - [ ] Shared Rust core with `flutter_rust_bridge` bindings (v0.4)
-- [ ] 🤖 Android — Flutter app, Files-app integration (DocumentsProvider), background uploads, camera backup, APK (v0.5)
+- [x] 🤖 Android app 0.1 — Flutter, Hugging Face drives: browse, search, open, share, rename, move, delete ([APK](https://github.com/bhikandeshmukh/multidrive/releases?q=android))
+- [ ] 🤖 Android — uploads and Telegram through the Rust core, Files-app integration (DocumentsProvider), camera backup
 - [ ] 🐧 Linux — FUSE mounts, same GPUI app, AppImage / .deb / .rpm (v0.6)
 - [ ] 🍎 macOS — NFS mounts, menu-bar icon, signed .dmg; File Provider later (v0.7)
 - [ ] 📱 iPhone / iPad — same Flutter app, Files-app integration (File Provider), TestFlight (v0.8)

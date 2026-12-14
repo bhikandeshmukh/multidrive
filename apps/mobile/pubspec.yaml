@@ -1,0 +1,24 @@
+name: multidrive
+description: MultiDrive for Android - Hugging Face buckets (and soon Telegram channels) as a drive on your phone.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+  flutter_secure_storage: ^9.2.2
+  path_provider: ^2.1.4
+  open_filex: ^4.5.0
+  share_plus: ^10.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
