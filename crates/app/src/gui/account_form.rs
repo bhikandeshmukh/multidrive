@@ -2,18 +2,19 @@
 
 use std::sync::Arc;
 
-use gpui_kit::assets::IconName;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::assets::IconName as L;
 use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::spinner::Spinner;
 use gpui_kit::component::switch::Switch;
-use gpui_kit::component::{h_flex, v_flex, Disableable as _};
+use gpui_kit::component::{h_flex, v_flex, Disableable as _, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use tokio::sync::Mutex;
 
 use super::model::Model;
+use super::runtime;
+use super::theme::Palette;
 use super::widgets::*;
-use super::{runtime, theme};
 use crate::accounts::{Account, Kind};
 use crate::ops;
 use tg_engine::tg::{LoginFlow, LoginStep};
@@ -386,12 +387,8 @@ impl AccountForm {
 
     // ------------------------------------------------------------- render
 
-    fn field(&self, name: &str, hint: &str, state: &Entity<InputState>, disabled: bool) -> Div {
-        v_flex()
-            .gap_1p5()
-            .child(label(name.to_string()))
-            .child(Input::new(state).disabled(disabled))
-            .when(!hint.is_empty(), |d| d.child(div().text_xs().text_color(theme::faint()).child(hint.to_string())))
+    fn input(&self, p: &Palette, name: &str, hint: &str, state: &Entity<InputState>, locked: bool) -> Div {
+        field(p, name, hint, Input::new(state).disabled(locked))
     }
 }
 
@@ -408,68 +405,91 @@ fn normalize_phone(p: &str) -> String {
 }
 
 impl Render for AccountForm {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = Palette::for_window(window);
+        let p = &p;
         let working = self.working.is_some();
-        let (title, subtitle, color, icon_name) = match &self.mode {
+        let (title, subtitle) = match &self.mode {
             Mode::NewHf => (
                 "Add a Hugging Face bucket".to_string(),
                 "Your bucket becomes a drive letter. Files download only when opened.".to_string(),
-                theme::hf(),
-                IconName::Bot,
             ),
             Mode::NewTg => (
                 "Add a Telegram channel".to_string(),
                 "A private channel becomes a drive. Use a separate Telegram account for storage.".to_string(),
-                theme::tg(),
-                IconName::Send,
             ),
-            Mode::Edit(a) => (format!("Edit {}", a.label), format!("{} · {}", a.kind_name(), a.target()), kind_color(a), kind_icon(a)),
+            Mode::Edit(a) => (format!("Edit {}", drive_name(a)), format!("{} · {}", service_name(a), a.target())),
         };
 
-        let common = |this: &Self, locked: bool| {
+        // Settings-style groups: a card per group, rows split by dividers.
+        let group = |rows: Vec<AnyElement>| {
+            let mut c = card(p).flex().flex_col();
+            let n = rows.len();
+            for (i, r) in rows.into_iter().enumerate() {
+                c = c.child(div().px_4().py_3().child(r));
+                if i + 1 < n {
+                    c = c.child(div().h(px(1.)).bg(p.divider));
+                }
+            }
+            c
+        };
+        let common = |this: &Self| {
             h_flex()
                 .gap_4()
-                .child(this.field("NAME", "", &this.label, locked).flex_1())
-                .child(this.field("DRIVE LETTER", "", &this.letter, locked).w(px(110.)))
-                .child(this.field("CACHE (GB)", "", &this.cache, locked).w(px(110.)))
+                .child(this.input(p, "Name", "Shown in File Explorer", &this.label, working).flex_1())
+                .child(this.input(p, "Drive letter", "", &this.letter, working).w(px(110.)))
+                .child(this.input(p, "Cache (GB)", "", &this.cache, working).w(px(110.)))
+                .into_any_element()
         };
-        let read_only_row = |this: &Self, cx: &mut Context<Self>| {
-            h_flex()
-                .gap_3()
-                .child(Switch::new("read-only").checked(this.read_only).on_click(cx.listener(|this, on: &bool, _, cx| {
+        let read_only = |this: &Self, cx: &mut Context<Self>| {
+            setting_row(
+                p,
+                L::Lock,
+                "Read-only",
+                "Browse and open files, but never change the remote side.",
+                Switch::new("read-only").checked(this.read_only).on_click(cx.listener(|this, on: &bool, _, cx| {
                     this.read_only = *on;
                     cx.notify();
-                })))
-                .child(v_flex().child(div().text_sm().child("Read-only")).child(subtle("Browse and open files, but never change the remote side.")))
+                })),
+            )
+            .px_0()
+            .py_0()
+            .min_h(px(40.))
+            .into_any_element()
         };
 
-        let mut body = v_flex().gap_5();
-        let mut actions = h_flex().gap_2().child(
-            Button::new("cancel").label("Cancel").ghost().disabled(working).on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
-        );
+        let mut body = v_flex().gap_3();
+        let mut actions = h_flex().gap_2();
+        let primary = |id: &'static str, label: &'static str| disabled(accent_button(id, label, None, p), working);
 
         match self.mode.clone() {
             Mode::NewHf => {
-                body = body
-                    .child(common(self, working))
-                    .child(self.field("BUCKET", "From huggingface.co/buckets/<owner>/<bucket> — e.g. bhikandeshmukh/ultron", &self.bucket, working))
-                    .child(self.field("ACCESS TOKEN", "A token with write access: huggingface.co/settings/tokens. Stored encrypted for your Windows user.", &self.token, working))
-                    .child(read_only_row(self, cx));
-                actions = actions.child(
-                    Button::new("save-hf").label("Add drive").primary().loading(working).disabled(working).on_click(cx.listener(|this, _, _, cx| this.submit_hf(cx))),
-                );
+                body = body.child(group(vec![
+                    common(self),
+                    self.input(p, "Bucket", "From huggingface.co/buckets/<owner>/<bucket>, e.g. bhikandeshmukh/ultron", &self.bucket, working).into_any_element(),
+                    self.input(p, "Access token", "A token with write access (huggingface.co/settings/tokens). Stored encrypted for your Windows user.", &self.token, working)
+                        .into_any_element(),
+                    read_only(self, cx),
+                ]));
+                actions = actions.child(primary("save-hf", "Add drive").on_click(cx.listener(|this, _, _, cx| {
+                    if this.working.is_none() {
+                        this.submit_hf(cx)
+                    }
+                })));
             }
             Mode::Edit(acc) => {
-                body = body.child(common(self, working));
+                let mut rows = vec![common(self)];
                 if let Kind::Hf { .. } = acc.kind {
-                    body = body
-                        .child(self.field("BUCKET", "", &self.bucket, working))
-                        .child(self.field("NEW ACCESS TOKEN", "Optional.", &self.token, working));
+                    rows.push(self.input(p, "Bucket", "", &self.bucket, working).into_any_element());
+                    rows.push(self.input(p, "New access token", "Optional", &self.token, working).into_any_element());
                 }
-                body = body.child(read_only_row(self, cx));
-                actions = actions.child(
-                    Button::new("save-edit").label("Save").primary().loading(working).disabled(working).on_click(cx.listener(|this, _, _, cx| this.submit_edit(cx))),
-                );
+                rows.push(read_only(self, cx));
+                body = body.child(group(rows));
+                actions = actions.child(primary("save-edit", "Save").on_click(cx.listener(|this, _, _, cx| {
+                    if this.working.is_none() {
+                        this.submit_edit(cx)
+                    }
+                })));
             }
             Mode::NewTg => {
                 let step_no = match self.tg_step {
@@ -477,67 +497,78 @@ impl Render for AccountForm {
                     TgStep::Code => 2,
                     TgStep::Password(_) => 3,
                 };
-                let steps = h_flex().gap_2().children(["Details", "Code", "Password"].iter().enumerate().map(|(i, s)| {
+                let steps = h_flex().gap_2().items_center().children(["Details", "Code", "Password"].iter().enumerate().map(|(i, s)| {
                     let n = i + 1;
                     let on = n <= step_no;
                     h_flex()
                         .gap_2()
+                        .items_center()
                         .child(
                             div()
-                                .size_6()
+                                .size(px(22.))
                                 .rounded_full()
                                 .flex()
                                 .items_center()
                                 .justify_center()
                                 .text_xs()
-                                .bg(if on { theme::tg() } else { theme::border() })
-                                .text_color(if on { theme::bg() } else { theme::muted() })
+                                .bg(if on { p.accent } else { p.hover })
+                                .text_color(if on { p.accent_text } else { p.text_secondary })
                                 .child(n.to_string()),
                         )
-                        .child(div().text_sm().text_color(if on { theme::text() } else { theme::faint() }).child(s.to_string()))
-                        .when(n < 3, |d| d.child(div().w_8().h(px(1.)).bg(theme::border())))
+                        .child(div().text_sm().text_color(if on { p.text } else { p.text_tertiary }).child(s.to_string()))
+                        .when(n < 3, |d| d.child(div().w(px(28.)).h(px(1.)).bg(p.divider)))
                 }));
                 body = body.child(steps);
                 match self.tg_step.clone() {
                     TgStep::Details => {
-                        body = body
-                            .child(common(self, working))
-                            .child(
-                                h_flex()
-                                    .gap_4()
-                                    .child(self.field("API ID", "", &self.api_id, working).w(px(180.)))
-                                    .child(self.field("API HASH", "", &self.api_hash, working).flex_1()),
-                            )
-                            .child(
-                                h_flex()
-                                    .gap_2()
-                                    .text_xs()
-                                    .text_color(theme::faint())
-                                    .child("Get both at")
-                                    .child(
-                                        div()
-                                            .id("tg-link")
-                                            .text_color(theme::sky())
-                                            .cursor_pointer()
-                                            .child("my.telegram.org → API development tools")
-                                            .on_click(|_, _, cx| cx.open_url("https://my.telegram.org/apps")),
-                                    ),
-                            )
-                            .child(
-                                h_flex()
-                                    .gap_4()
-                                    .child(self.field("PHONE NUMBER", "With country code. Telegram sends a login code.", &self.phone, working).flex_1())
-                                    .child(self.field("CHANNEL NAME", "Created if it does not exist.", &self.channel, working).flex_1()),
-                            )
-                            .child(read_only_row(self, cx));
-                        actions = actions.child(
-                            Button::new("tg-send").label("Send code").primary().loading(working).disabled(working).on_click(cx.listener(|this, _, _, cx| this.tg_send_code(cx))),
-                        );
+                        body = body.child(group(vec![
+                            common(self),
+                            h_flex()
+                                .gap_4()
+                                .child(self.input(p, "API ID", "", &self.api_id, working).w(px(180.)))
+                                .child(self.input(p, "API hash", "", &self.api_hash, working).flex_1())
+                                .into_any_element(),
+                            h_flex()
+                                .gap_1()
+                                .text_xs()
+                                .text_color(p.text_tertiary)
+                                .child("Get both at")
+                                .child(
+                                    div()
+                                        .id("tg-link")
+                                        .text_color(p.accent)
+                                        .cursor_pointer()
+                                        .child("my.telegram.org → API development tools")
+                                        .on_click(|_, _, cx| cx.open_url("https://my.telegram.org/apps")),
+                                )
+                                .into_any_element(),
+                            h_flex()
+                                .gap_4()
+                                .child(self.input(p, "Phone number", "With country code. Telegram sends a login code.", &self.phone, working).flex_1())
+                                .child(self.input(p, "Channel name", "Created if it does not exist.", &self.channel, working).flex_1())
+                                .into_any_element(),
+                            read_only(self, cx),
+                        ]));
+                        actions = actions.child(primary("tg-send", "Send code").on_click(cx.listener(|this, _, _, cx| {
+                            if this.working.is_none() {
+                                this.tg_send_code(cx)
+                            }
+                        })));
                     }
                     TgStep::Code => {
-                        body = body.child(self.field("LOGIN CODE", "Telegram sent it to your Telegram app (or by SMS).", &self.code, working));
+                        body = body.child(group(vec![self
+                            .input(p, "Login code", "Telegram sent it to your Telegram app (or by SMS).", &self.code, working)
+                            .into_any_element()]));
                         actions = actions
-                            .child(Button::new("tg-back").label("Back").outline().disabled(working).on_click(cx.listener(|this, _, _, cx| {
+                            .child(primary("tg-code", "Log in").on_click(cx.listener(|this, _, _, cx| {
+                                if this.working.is_none() {
+                                    this.tg_submit_code(cx)
+                                }
+                            })))
+                            .child(disabled(button("tg-back", "Back", None, p), working).on_click(cx.listener(|this, _, _, cx| {
+                                if this.working.is_some() {
+                                    return;
+                                }
                                 // Start a fresh login so a changed phone / API key is used.
                                 let old = std::mem::replace(&mut this.flow, Arc::new(Mutex::new(None)));
                                 runtime().spawn(async move {
@@ -545,53 +576,40 @@ impl Render for AccountForm {
                                 });
                                 this.tg_step = TgStep::Details;
                                 cx.notify();
-                            })))
-                            .child(Button::new("tg-code").label("Log in").primary().loading(working).disabled(working).on_click(cx.listener(|this, _, _, cx| this.tg_submit_code(cx))));
+                            })));
                     }
                     TgStep::Password(hint) => {
                         let hint = if hint.is_empty() { "Two-step verification is on for this account.".to_string() } else { format!("Hint: {hint}") };
-                        body = body.child(self.field("PASSWORD", &hint, &self.password, working));
-                        actions = actions.child(
-                            Button::new("tg-pw").label("Log in").primary().loading(working).disabled(working).on_click(cx.listener(|this, _, _, cx| this.tg_submit_password(cx))),
-                        );
+                        body = body.child(group(vec![self.input(p, "Password", &hint, &self.password, working).into_any_element()]));
+                        actions = actions.child(primary("tg-pw", "Log in").on_click(cx.listener(|this, _, _, cx| {
+                            if this.working.is_none() {
+                                this.tg_submit_password(cx)
+                            }
+                        })));
                     }
                 }
             }
         }
+        actions = actions.child(disabled(button("cancel", "Cancel", None, p), working).on_click(cx.listener(|this, _, _, cx| {
+            if this.working.is_none() {
+                this.cancel(cx)
+            }
+        })));
 
         v_flex()
-            .gap_6()
-            .max_w(px(720.))
+            .gap_4()
+            .max_w(px(760.))
+            .child(v_flex().gap_1().child(page_title(p, &title)).child(div().text_sm().text_color(p.text_secondary).child(subtitle)))
+            .child(body)
+            .when_some(self.error.clone(), |d, e| d.child(info_bar(p, Severity::Error, e)))
             .child(
                 h_flex()
-                    .gap_4()
-                    .child(
-                        div()
-                            .size_12()
-                            .rounded_xl()
-                            .bg(color.opacity(0.14))
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .child(icon(icon_name, color)),
-                    )
-                    .child(v_flex().gap_1().child(heading(title)).child(subtle(subtitle))),
+                    .gap_3()
+                    .items_center()
+                    .child(actions)
+                    .when_some(self.working.clone(), |d, w| {
+                        d.child(h_flex().gap_2().child(Spinner::new().small().color(p.accent)).child(div().text_sm().text_color(p.text_secondary).child(w)))
+                    }),
             )
-            .child(card().p_6().child(body))
-            .when_some(self.error.clone(), |d, e| {
-                d.child(
-                    h_flex()
-                        .gap_2()
-                        .p_3()
-                        .rounded_lg()
-                        .bg(theme::red().opacity(0.1))
-                        .border_1()
-                        .border_color(theme::red().opacity(0.4))
-                        .child(icon(IconName::CircleAlert, theme::red()))
-                        .child(div().text_sm().text_color(theme::text()).child(e)),
-                )
-            })
-            .when_some(self.working.clone(), |d, w| d.child(subtle(w)))
-            .child(actions)
     }
 }

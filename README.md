@@ -37,6 +37,15 @@ Mount **Hugging Face Storage Buckets** and **Telegram private channels** as real
 
 <img src="assets/divider.svg" width="100%" alt="" />
 
+## 🖥️ Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/drives.png" width="49%" alt="Drives page" />
+  <img src="docs/screenshots/files.png" width="49%" alt="File browser" />
+</p>
+
+<img src="assets/divider.svg" width="100%" alt="" />
+
 ## ✨ Features
 
 | | |
@@ -157,7 +166,7 @@ cargo test -p tg-engine
 **Copyright © 2026 [Bhikan Deshmukh](https://github.com/bhikandeshmukh).** MultiDrive is free software under the
 [GNU GPL v3.0 or later](LICENSE). If you share it or a modified version, keep the copyright notice and the credit in [NOTICE.md](NOTICE.md).
 
-Built on [hf-mount](https://github.com/huggingface/hf-mount) (Apache-2.0, Hugging Face), [WinFsp](https://github.com/winfsp/winfsp) (GPLv3 + FLOSS exception, Bill Zissimopoulos), [winfsp-rs](https://github.com/SnowflakePowered/winfsp-rs), [grammers](https://github.com/Lonami/grammers), [GPUI](https://github.com/zed-industries/zed) / [GPUI Kit](https://github.com/longbridge/gpui-kit) and [tray-icon](https://github.com/tauri-apps/tray-icon).
+Built on [hf-mount](https://github.com/huggingface/hf-mount) (Apache-2.0, Hugging Face), [WinFsp](https://github.com/winfsp/winfsp) (GPLv3 + FLOSS exception, Bill Zissimopoulos), [winfsp-rs](https://github.com/SnowflakePowered/winfsp-rs), [grammers](https://github.com/Lonami/grammers), [GPUI](https://github.com/zed-industries/zed) / [GPUI Kit](https://github.com/longbridge/gpui-kit) and [tray-icon](https://github.com/tauri-apps/tray-icon). The window design follows [rustyfiles](https://github.com/gelenmedya/rustyfiles) by Özer Güzel (MIT).
 
 <p align="center">
   <img src="assets/footer.svg" width="100%" alt="Thanks for visiting" />

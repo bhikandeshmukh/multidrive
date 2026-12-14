@@ -77,7 +77,8 @@ pub fn run(show_window: bool) -> i32 {
 
         // Driver, autostart entry and supervisor (may show one UAC prompt).
         model.update(cx, |m, cx| {
-            if !m.accounts.is_empty() {
+            // MULTIDRIVE_DEMO: UI screenshots without mounting anything.
+            if !m.accounts.is_empty() && std::env::var_os("MULTIDRIVE_DEMO").is_none() {
                 m.run_op("Starting drives", "", cx, crate::ops::start_all);
             }
         });
@@ -86,7 +87,16 @@ pub fn run(show_window: bool) -> i32 {
         tray::install(cx);
 
         if show_window || model.read(cx).accounts.is_empty() {
-            open_main(cx, None);
+            let demo_page = std::env::var("MULTIDRIVE_DEMO").ok().and_then(|p| match p.as_str() {
+                "files" => Some(Page::Files(None)),
+                "activity" => Some(Page::Activity),
+                "settings" => Some(Page::Settings),
+                "about" => Some(Page::About),
+                "addhf" => Some(Page::AddHf),
+                "addtg" => Some(Page::AddTg),
+                _ => None,
+            });
+            open_main(cx, demo_page);
         }
 
         // "Show window" requests from a second launch; "quit" from the installer.
@@ -132,9 +142,11 @@ pub fn open_main(cx: &mut App, page: Option<Page>) {
     let bounds = Bounds::centered(None, size(px(1080.), px(720.)), cx);
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
-        titlebar: Some(TitlebarOptions { title: Some("MultiDrive".into()), ..Default::default() }),
+        window_min_size: Some(size(px(860.), px(560.))),
         app_id: Some("MultiDrive".into()),
-        ..Default::default()
+        // Fluent: Mica behind a custom title bar.
+        window_background: if cfg!(windows) { WindowBackgroundAppearance::MicaBackdrop } else { WindowBackgroundAppearance::Opaque },
+        ..gpui_kit::component::TitleBar::window_options()
     };
     let m = model.clone();
     let task = gpui_kit::open_window(options, cx, move |window, cx| {
@@ -174,6 +186,7 @@ pub fn toggle_popup(cx: &mut App) {
         window_bounds: Some(WindowBounds::Windowed(Bounds { origin, size: size(w, h) })),
         titlebar: None,
         kind: WindowKind::PopUp,
+        window_background: WindowBackgroundAppearance::Transparent,
         focus: true,
         is_movable: false,
         is_resizable: false,

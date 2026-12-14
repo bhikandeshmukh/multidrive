@@ -28,3 +28,4 @@ These parts keep their own licenses:
 | grammers (Telegram client) | crates.io | MIT / Apache-2.0 |
 | GPUI (gpui-pre) and GPUI Kit (gpui-kit, gpui-component, Lucide icons) | crates.io | Apache-2.0 (Lucide: ISC) |
 | tray-icon / muda | crates.io | MIT / Apache-2.0 |
+| rustyfiles (interface design: palette, metrics, layout, Segoe Fluent glyph table) | https://github.com/gelenmedya/rustyfiles | MIT, Copyright (c) 2026 Özer Güzel (gelenmedya) |

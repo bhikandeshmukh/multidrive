@@ -1,15 +1,15 @@
-//! Small window above the tray icon: every drive at a glance, like the
-//! Google Drive tray panel. Closes when it loses focus.
+//! Flyout above the tray icon (Fluent flyout): every drive at a glance.
+//! Closes when it loses focus.
 
-use gpui_kit::assets::IconName;
-use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{h_flex, v_flex, Sizable as _};
+use gpui_kit::assets::IconName as L;
+use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use super::model::{self, Model};
+use super::theme::{icon, Palette, RADIUS, RADIUS_SM};
 use super::widgets::*;
-use super::{theme, Page};
+use super::Page;
 use crate::status;
 
 pub struct Popup {
@@ -45,13 +45,15 @@ fn close_and(cx: &mut App, window: &mut Window, f: impl FnOnce(&mut App) + 'stat
 }
 
 impl Render for Popup {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = Palette::for_window(window);
         let m = self.model.read(cx);
         let (up, down) = m.total_speed();
         let summary = m.busy.clone().unwrap_or_else(|| m.summary());
         let accounts = m.accounts.clone();
+        let hover = p.hover;
 
-        let mut list = v_flex().gap_2();
+        let mut list = v_flex().gap_0p5();
         for acc in &accounts {
             let live = m.live.get(&acc.id).cloned();
             let state = m.state(acc);
@@ -62,16 +64,15 @@ impl Render for Popup {
                 model::used_text(live.as_ref())
             };
             let drive = acc.drive();
-            let id = acc.id.clone();
             list = list.child(
                 h_flex()
                     .id(SharedString::from(format!("p-{}", acc.id)))
                     .gap_3()
-                    .p_2p5()
-                    .rounded_lg()
-                    .cursor_pointer()
-                    .hover(|d| d.bg(theme::card_hover()))
-                    .child(drive_badge(acc, false))
+                    .px_3()
+                    .py_2()
+                    .rounded(RADIUS_SM)
+                    .hover(move |s| s.bg(hover))
+                    .child(drive_glyph(acc, 32., &p))
                     .child(
                         v_flex()
                             .flex_1()
@@ -80,81 +81,67 @@ impl Render for Popup {
                             .child(
                                 h_flex()
                                     .justify_between()
-                                    .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).truncate().child(acc.label.clone()))
-                                    .child(div().text_xs().text_color(state_color(state)).child(state.text())),
+                                    .gap_2()
+                                    .child(div().text_sm().text_color(p.text).truncate().child(drive_name(acc)))
+                                    .child(state_label(state, &p)),
                             )
-                            .child(bar(model::used_fraction(live.as_ref()), kind_color(acc)))
-                            .child(div().text_xs().text_color(theme::muted()).child(line)),
+                            .child(usage_bar(model::used_fraction(live.as_ref()), &p))
+                            .child(div().text_xs().text_color(p.text_secondary).child(line)),
                     )
                     .on_click(move |_, window, cx| {
                         let d = drive.clone();
-                        let _ = &id;
                         close_and(cx, window, move |_| super::reveal(&format!("{d}\\")));
                     }),
             );
         }
         if accounts.is_empty() {
-            list = list.child(div().p_4().child(subtle("No drives yet.")));
+            list = list.child(div().p_4().text_sm().text_color(p.text_secondary).child("No drives yet."));
         }
 
         v_flex()
             .size_full()
-            .bg(theme::panel())
+            .bg(p.card_bg)
             .border_1()
-            .border_color(theme::border())
-            .rounded_xl()
+            .border_color(p.border)
+            .rounded(RADIUS)
             .overflow_hidden()
-            .text_color(theme::text())
+            .text_color(p.text)
             .child(
                 h_flex()
                     .px_4()
                     .py_3()
                     .gap_3()
-                    .border_b_1()
-                    .border_color(theme::border())
-                    .child(icon(IconName::HardDrive, theme::sky()))
+                    .items_center()
+                    .child(icon(L::HardDrive, 20., p.accent))
                     .child(
                         v_flex()
                             .flex_1()
-                            .child(div().font_weight(FontWeight::BOLD).child("MultiDrive"))
-                            .child(div().text_xs().text_color(theme::muted()).child(summary)),
+                            .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child("MultiDrive"))
+                            .child(div().text_xs().text_color(p.text_secondary).child(summary)),
                     )
-                    .child(
-                        Button::new("p-settings")
-                            .icon(IconName::Settings)
-                            .ghost()
-                            .small()
-                            .on_click(|_, window, cx| close_and(cx, window, |cx| super::open_main(cx, Some(Page::Settings)))),
-                    ),
+                    .child(icon_button("p-settings", L::Settings, &p).on_click(|_, window, cx| {
+                        close_and(cx, window, |cx| super::open_main(cx, Some(Page::Settings)))
+                    })),
             )
-            .child(div().id("p-list").flex_1().min_h_0().overflow_y_scroll().p_2().child(list))
+            .child(hsep(&p))
+            .child(div().id("p-list").flex_1().min_h_0().overflow_y_scroll().p_1().child(list))
+            .child(hsep(&p))
             .child(
                 h_flex()
-                    .px_4()
+                    .px_3()
                     .py_2()
-                    .gap_4()
-                    .border_t_1()
-                    .border_color(theme::border())
+                    .gap_2()
+                    .items_center()
                     .text_xs()
-                    .text_color(theme::muted())
-                    .child(h_flex().gap_1().child(icon(IconName::ArrowUp, theme::sky()).xsmall()).child(status::rate(up)))
-                    .child(h_flex().gap_1().child(icon(IconName::ArrowDown, theme::violet()).xsmall()).child(status::rate(down)))
+                    .text_color(p.text_secondary)
+                    .child(format!("↑ {}  ↓ {}", status::rate(up), status::rate(down)))
                     .child(div().flex_1())
-                    .child(
-                        Button::new("p-files")
-                            .icon(IconName::FolderOpen)
-                            .label("Files")
-                            .ghost()
-                            .small()
-                            .on_click(|_, window, cx| close_and(cx, window, |cx| super::open_main(cx, Some(Page::Files(None))))),
-                    )
-                    .child(
-                        Button::new("p-open")
-                            .label("Open MultiDrive")
-                            .primary()
-                            .small()
-                            .on_click(|_, window, cx| close_and(cx, window, |cx| super::open_main(cx, Some(Page::Drives)))),
-                    ),
+                    .child(button("p-files", "Files", Some(L::FolderOpen), &p).on_click(|_, window, cx| {
+                        close_and(cx, window, |cx| super::open_main(cx, Some(Page::Files(None))))
+                    }))
+                    .child(accent_button("p-open", "Open", None, &p).on_click(|_, window, cx| {
+                        close_and(cx, window, |cx| super::open_main(cx, Some(Page::Drives)))
+                    })),
             )
             .when(false, |d| d)
     }
