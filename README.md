@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/header.svg" width="100%" alt="MultiDrive — Hugging Face buckets and Telegram channels as Windows drives" />
+  <img src="assets/header-v2.svg" width="100%" alt="MultiDrive — Hugging Face buckets and Telegram channels as Windows drives" />
 </p>
 
 <div align="center">
@@ -17,7 +17,7 @@ Mount **Hugging Face Storage Buckets** and **Telegram private channels** as real
 
 </div>
 
-<img src="assets/divider.svg" width="100%" alt="" />
+<img src="assets/divider-v2.svg" width="100%" alt="" />
 
 ## ⬇️ Download
 
@@ -35,7 +35,7 @@ Mount **Hugging Face Storage Buckets** and **Telegram private channels** as real
 
 > SmartScreen may warn because the exe is not code-signed: **More info → Run anyway**.
 
-<img src="assets/divider.svg" width="100%" alt="" />
+<img src="assets/divider-v2.svg" width="100%" alt="" />
 
 ## 🖥️ Screenshots
 
@@ -44,7 +44,7 @@ Mount **Hugging Face Storage Buckets** and **Telegram private channels** as real
   <img src="docs/screenshots/files.png" width="49%" alt="File browser" />
 </p>
 
-<img src="assets/divider.svg" width="100%" alt="" />
+<img src="assets/divider-v2.svg" width="100%" alt="" />
 
 ## ✨ Features
 
@@ -60,7 +60,7 @@ Mount **Hugging Face Storage Buckets** and **Telegram private channels** as real
 | 🔁 **Auto start** | Drives come back at every login; crashed mounts restart by themselves. |
 | 🖥️ **Desktop app** | Tray icon with a Google Drive style status panel, a Drives dashboard, a file browser (search, preview, upload, download, rename, delete), activity logs and settings — built with GPUI. |
 
-<img src="assets/divider.svg" width="100%" alt="" />
+<img src="assets/divider-v2.svg" width="100%" alt="" />
 
 ## ⚖️ Hugging Face or Telegram?
 
@@ -73,11 +73,12 @@ Mount **Hugging Face Storage Buckets** and **Telegram private channels** as real
 | **File size limit** | Practically none | 2 GB per piece (split automatically into 512 MB parts) |
 | **Risk** | Official API | Automated use is a grey area of Telegram's terms — use a separate account |
 
-<img src="assets/divider.svg" width="100%" alt="" />
+<img src="assets/divider-v2.svg" width="100%" alt="" />
 
 ## 🧠 How it works
 
 ```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#fff7ed','primaryTextColor':'#7c2d12','primaryBorderColor':'#ea580c','lineColor':'#ea580c','secondaryColor':'#ffedd5','tertiaryColor':'#fed7aa','clusterBkg':'#ffedd5','clusterBorder':'#fdba74','fontFamily':'Segoe UI, Arial, sans-serif'}}}%%
 flowchart LR
     E[File Explorer] -->|WinFsp| M1[multidrive mount hf-work<br/>U:]
     E -->|WinFsp| M2[multidrive mount tg-archive<br/>T:]
@@ -93,7 +94,7 @@ flowchart LR
 - **Hugging Face accounts** run [hf-mount](https://github.com/huggingface/hf-mount) with a new WinFsp backend, live status and real quota reporting.
 - **Telegram accounts** store each file as documents in a private channel; the folder tree is one pinned, gzipped index that is edited in place, so rename and move are instant.
 
-<img src="assets/divider.svg" width="100%" alt="" />
+<img src="assets/divider-v2.svg" width="100%" alt="" />
 
 ## 🛠️ Commands
 
@@ -113,7 +114,7 @@ flowchart LR
 
 Data lives in `%LOCALAPPDATA%\MultiDrive` — `accounts.json`, one folder per account (cache, logs, status), and `logs\server.log`.
 
-<img src="assets/divider.svg" width="100%" alt="" />
+<img src="assets/divider-v2.svg" width="100%" alt="" />
 
 ## 🗺️ Roadmap
 
@@ -136,7 +137,7 @@ Data lives in `%LOCALAPPDATA%\MultiDrive` — `accounts.json`, one folder per ac
 Phones use one Flutter app, desktops use GPUI, and both run the same Rust core.
 Full plan: [docs/PLATFORMS.md](docs/PLATFORMS.md)
 
-<img src="assets/divider.svg" width="100%" alt="" />
+<img src="assets/divider-v2.svg" width="100%" alt="" />
 
 ## 🧰 Build from source
 
@@ -160,7 +161,7 @@ cargo test -p tg-engine
 | `crates/tg-engine` | Telegram engine — index, block cache, uploader, WinFsp adapter |
 | `vendor/` | Patched `winfsp-sys` (MinGW builds) and `nfsserve` |
 
-<img src="assets/divider.svg" width="100%" alt="" />
+<img src="assets/divider-v2.svg" width="100%" alt="" />
 
 ## 📜 License & credits
 
@@ -170,5 +171,5 @@ cargo test -p tg-engine
 Built on [hf-mount](https://github.com/huggingface/hf-mount) (Apache-2.0, Hugging Face), [WinFsp](https://github.com/winfsp/winfsp) (GPLv3 + FLOSS exception, Bill Zissimopoulos), [winfsp-rs](https://github.com/SnowflakePowered/winfsp-rs), [grammers](https://github.com/Lonami/grammers), [GPUI](https://github.com/zed-industries/zed) / [GPUI Kit](https://github.com/longbridge/gpui-kit) and [tray-icon](https://github.com/tauri-apps/tray-icon). The window design follows [rustyfiles](https://github.com/gelenmedya/rustyfiles) by Özer Güzel (MIT).
 
 <p align="center">
-  <img src="assets/footer.svg" width="100%" alt="Thanks for visiting" />
+  <img src="assets/footer-v2.svg" width="100%" alt="Thanks for visiting" />
 </p>
