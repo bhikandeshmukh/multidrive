@@ -4,9 +4,7 @@ drive whose two lights are Hugging Face yellow and Telegram blue.
 Writes every icon from one drawing:
     assets/logo.svg, assets/logo-256.png, assets/logo-1024.png
     crates/app/res/multidrive.ico                  (desktop app, tray, installer)
-    explorer/crates/rf-app/assets/rustyfiles.ico   (MultiDrive Explorer window)
-    explorer/crates/rf-app/assets/rustyfiles.svg, rustyfiles-small.svg
-    explorer/crates/rf-app/assets/rustyfiles-wordmark.svg ("MultiDrive", letters as outlines)
+    assets/logo-small.svg, assets/wordmark.svg ("MultiDrive", letters as outlines)
     apps/mobile/android/... launcher icons (legacy + adaptive), apps/mobile/assets/logo.png
 
     python3 tools/brand/make_logo.py      (needs cairosvg, pillow, fonttools, uharfbuzz)
@@ -78,7 +76,7 @@ def wordmark(path: Path):
     from fontTools.pens.transformPen import TransformPen
     from fontTools.ttLib import TTFont
 
-    font_path = ROOT / "explorer/crates/rf-app/assets/fonts/BricolageGrotesque96pt-SemiBold.otf"
+    font_path = ROOT / "tools/brand/fonts/BricolageGrotesque96pt-SemiBold.otf"  # SIL OFL 1.1
     data = font_path.read_bytes()
     tt = TTFont(font_path)
     glyphs = tt.getGlyphSet()
@@ -150,12 +148,8 @@ def main():
     png(master, 256).save(ROOT / "assets/logo-256.png")
     png(master, 1024).save(ROOT / "assets/logo-1024.png")
     ico(ROOT / "crates/app/res/multidrive.ico")
-    ex = ROOT / "explorer/crates/rf-app/assets"
-    ico(ex / "rustyfiles.ico")
-    (ex / "rustyfiles.svg").write_text("<!-- MultiDrive logo (tools/brand/make_logo.py) -->\n" + master)
-    (ex / "rustyfiles-small.svg").write_text("<!-- MultiDrive logo, small sizes -->\n" + svg(small=True, pad=24))
-    png(master, 512).save(ex / "rustyfiles.png")
-    wordmark(ex / "rustyfiles-wordmark.svg")
+    (ROOT / "assets/logo-small.svg").write_text(svg(small=True, pad=24))
+    wordmark(ROOT / "assets/wordmark.svg")
     android()
     png(master, 256).save(ROOT / "crates/app/res/logo-256.png")
     print("done")

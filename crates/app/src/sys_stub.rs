@@ -73,3 +73,4 @@ pub fn process_running(_image: &str) -> bool {
 }
 pub fn open(_target: &str) {}
 pub fn close_window_class(_class: &str) {}
+pub fn undo_explorer_registration() {}

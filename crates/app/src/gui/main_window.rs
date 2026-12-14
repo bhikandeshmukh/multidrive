@@ -68,15 +68,6 @@ impl MainWindow {
 
     /// Navigates and records history.
     pub fn go(&mut self, page: Page, window: &mut Window, cx: &mut Context<Self>) {
-        // Files open in MultiDrive Explorer when it is installed.
-        if let Page::Files(id) = &page {
-            let root = id.as_ref().and_then(|id| self.model.read(cx).account(id)).map(|a| format!("{}\\", a.drive()));
-            if super::open_explorer(root.as_deref()) {
-                self.add_menu = false;
-                cx.notify();
-                return;
-            }
-        }
         if page != self.page {
             if !matches!(self.page, Page::AddHf | Page::AddTg | Page::Edit(_)) {
                 self.back.push(self.page.clone());

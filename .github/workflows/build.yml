@@ -10,27 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  # MultiDrive Explorer: rustyfiles (MIT) limited to MultiDrive drives, see explorer/.
-  explorer:
-    runs-on: windows-latest
-    timeout-minutes: 150
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: explorer
-      - name: Build
-        working-directory: explorer
-        run: cargo build --release -p rf-app --bin multidrive-explorer
-      - uses: actions/upload-artifact@v4
-        with:
-          name: multidrive-explorer
-          path: explorer/target/release/multidrive-explorer.exe
-          if-no-files-found: error
-
   windows:
-    needs: explorer
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -58,17 +38,11 @@ jobs:
         run: |
           Invoke-WebRequest -Uri "https://github.com/winfsp/winfsp/releases/download/v2.1/winfsp-2.1.25156.msi" -OutFile winfsp.msi
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: multidrive-explorer
-          path: dist/MultiDrive
-
       - name: Package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist/MultiDrive | Out-Null
           Copy-Item target/x86_64-pc-windows-msvc/release/multidrive.exe dist/MultiDrive/
-          Copy-Item explorer/LICENSE dist/MultiDrive/LICENSE-rustyfiles.txt
           Copy-Item winfsp.msi, LICENSE, NOTICE.md, README.md dist/MultiDrive/
           Compress-Archive -Path dist/MultiDrive -DestinationPath dist/MultiDrive-windows-x64.zip
 

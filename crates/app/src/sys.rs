@@ -265,3 +265,84 @@ pub fn close_window_class(class: &str) {
         }
     }
 }
+
+/// MultiDrive 0.5.x shipped MultiDrive Explorer (a rustyfiles fork), which could
+/// register itself to open folders, Win+E, archives and the Open/Save dialogs.
+/// Removes every such per-user registration that points at multidrive-explorer
+/// (a real rustyfiles install is left alone) and puts back any folder handler it
+/// replaced. Safe to run every start.
+pub fn undo_explorer_registration() {
+    use winreg::enums::*;
+    use winreg::RegKey;
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    let Ok(classes) = hkcu.open_subkey_with_flags(r"Software\Classes", KEY_ALL_ACCESS) else { return };
+    let value = |path: &str| -> String { classes.open_subkey(path).and_then(|k| k.get_value::<String, _>("")).unwrap_or_default().to_lowercase() };
+    let ours = |path: &str| value(path).contains("multidrive-explorer");
+    let mut changed = false;
+
+    const WIN_E: &str = r"CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}";
+    for (command, tree) in [
+        (r"Folder\shell\open\command".to_string(), r"Folder\shell\open".to_string()),
+        (r"Folder\shell\explore\command".to_string(), r"Folder\shell\explore".to_string()),
+        (format!(r"{WIN_E}\shell\opennewwindow\command"), WIN_E.to_string()),
+    ] {
+        if ours(&command) {
+            let _ = classes.delete_subkey_all(&tree);
+            changed = true;
+        }
+    }
+
+    // Directory\shell\open: give back what it replaced (saved under Software\rustyfiles\FolderHandlerBackup).
+    if ours(r"Directory\shell\open\command") {
+        let backup = hkcu.open_subkey(r"Software\rustyfiles\FolderHandlerBackup").ok();
+        let saved = |name: &str| backup.as_ref().and_then(|b| b.get_value::<String, _>(name).ok()).unwrap_or_default();
+        let (open, default) = (saved("OpenCommand"), saved("ShellDefault"));
+        if open.is_empty() {
+            let _ = classes.delete_subkey_all(r"Directory\shell\open");
+        } else if let Ok((k, _)) = classes.create_subkey(r"Directory\shell\open\command") {
+            let _ = k.set_value("", &open);
+            let _ = k.delete_value("DelegateExecute");
+        }
+        if let Ok(shell) = classes.open_subkey_with_flags(r"Directory\shell", KEY_ALL_ACCESS) {
+            let _ = if default.is_empty() { shell.delete_value("") } else { shell.set_value("", &default) };
+        }
+        let _ = hkcu.delete_subkey_all(r"Software\rustyfiles\FolderHandlerBackup");
+        changed = true;
+    }
+
+    // Open / Save dialogs (a DLL that is not shipped with MultiDrive: only remove one in the MultiDrive folder).
+    for clsid in ["{DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7}", "{C0B4E2F3-BA21-4773-8DBA-335EC946EB8B}"] {
+        let dll = value(&format!(r"CLSID\{clsid}\InprocServer32"));
+        if dll.ends_with("rustyfiles_dialog.dll") && dll.contains("multidrive") {
+            let _ = classes.delete_subkey_all(format!(r"CLSID\{clsid}"));
+            changed = true;
+        }
+    }
+
+    // Archive "Open with" registration.
+    if ours(r"rustyfiles.Archive\shell\open\command") {
+        let _ = classes.delete_subkey_all("rustyfiles.Archive");
+        for ext in [".zip", ".7z", ".rar", ".tar", ".tgz", ".txz", ".tzst", ".tbz2", ".tbz"] {
+            if let Ok(k) = classes.open_subkey_with_flags(format!(r"{ext}\OpenWithProgids"), KEY_ALL_ACCESS) {
+                let _ = k.delete_value("rustyfiles.Archive");
+            }
+        }
+        if let Ok(k) = hkcu.open_subkey_with_flags(r"Software\RegisteredApplications", KEY_ALL_ACCESS) {
+            let _ = k.delete_value("rustyfiles");
+        }
+        let _ = hkcu.delete_subkey_all(r"Software\rustyfiles\Capabilities");
+        changed = true;
+    }
+
+    if changed {
+        // Tell Explorer the associations changed.
+        unsafe {
+            windows_sys::Win32::UI::Shell::SHChangeNotify(
+                windows_sys::Win32::UI::Shell::SHCNE_ASSOCCHANGED as i32,
+                windows_sys::Win32::UI::Shell::SHCNF_IDLIST,
+                std::ptr::null(),
+                std::ptr::null(),
+            );
+        }
+    }
+}

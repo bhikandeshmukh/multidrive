@@ -88,6 +88,8 @@ fn run_inner(show_window: bool, start_page: Option<String>) -> i32 {
     }
     let _ = std::fs::remove_file(show_flag());
     let _ = std::fs::remove_file(quit_flag());
+    // 0.5.x shipped MultiDrive Explorer, which could take over folder opening; undo that.
+    std::thread::spawn(crate::sys::undo_explorer_registration);
 
     gpui_kit::application().with_assets(gpui_kit::assets::AllAssets).run(move |cx: &mut App| {
         gpui_kit::init(cx);
@@ -215,20 +217,6 @@ pub fn toggle_popup(cx: &mut App) {
         }
     })
     .detach();
-}
-
-/// MultiDrive Explorer (the rustyfiles-based file manager) next to multidrive.exe.
-pub fn explorer_exe() -> Option<std::path::PathBuf> {
-    let exe = std::env::current_exe().ok()?.parent()?.join("multidrive-explorer.exe");
-    exe.is_file().then_some(exe)
-}
-
-/// Opens MultiDrive Explorer on a drive (or on its drives page). False when
-/// it is not installed, so the caller can use the built-in browser.
-pub fn open_explorer(path: Option<&str>) -> bool {
-    let Some(exe) = explorer_exe() else { return false };
-    let args: Vec<&str> = path.into_iter().collect();
-    crate::sys::spawn_detached(&exe, &args).is_ok()
 }
 
 /// Opens a drive (or any folder) in File Explorer.

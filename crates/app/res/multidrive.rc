@@ -1,8 +1,8 @@
 1 ICON "multidrive.ico"
 
 1 VERSIONINFO
-FILEVERSION 0,5,1,0
-PRODUCTVERSION 0,5,1,0
+FILEVERSION 0,5,2,0
+PRODUCTVERSION 0,5,2,0
 FILEOS 0x40004
 FILETYPE 0x1
 BEGIN
@@ -13,8 +13,8 @@ BEGIN
       VALUE "CompanyName", "Bhikan Deshmukh"
       VALUE "FileDescription", "MultiDrive - Hugging Face and Telegram storage as Windows drives"
       VALUE "ProductName", "MultiDrive"
-      VALUE "FileVersion", "0.5.1"
-      VALUE "ProductVersion", "0.5.1"
+      VALUE "FileVersion", "0.5.2"
+      VALUE "ProductVersion", "0.5.2"
       VALUE "LegalCopyright", "Copyright (C) 2026 Bhikan Deshmukh. GPL-3.0-or-later."
       VALUE "OriginalFilename", "multidrive.exe"
     END
