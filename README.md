@@ -9,11 +9,11 @@ Mount **Hugging Face Storage Buckets** and **Telegram private channels** as real
 
 <br/>
 
-<a href="https://github.com/bhikandeshmukh/multidrive/releases/latest"><img src="https://img.shields.io/github/v/release/bhikandeshmukh/multidrive?style=for-the-badge&color=0b1120&labelColor=1e293b&label=Download&logo=github" alt="Download" /></a>
-<a href="https://github.com/bhikandeshmukh/multidrive/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/bhikandeshmukh/multidrive/build.yml?branch=main&style=for-the-badge&color=0b1120&labelColor=1e293b&label=Build&logo=githubactions&logoColor=38bdf8" alt="Build" /></a>
-<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-1e293b?style=for-the-badge&logo=windows&logoColor=38bdf8" alt="Windows 10 | 11" />
-<img src="https://img.shields.io/badge/Rust-1e293b?style=for-the-badge&logo=rust&logoColor=white" alt="Rust" />
-<img src="https://img.shields.io/badge/License-GPL--3.0-1e293b?style=for-the-badge&logoColor=22c55e" alt="GPL-3.0" />
+<a href="https://github.com/bhikandeshmukh/multidrive/releases/latest"><img src="https://img.shields.io/github/v/release/bhikandeshmukh/multidrive?style=for-the-badge&color=ea580c&labelColor=ea580c&label=Download&logo=github" alt="Download" /></a>
+<a href="https://github.com/bhikandeshmukh/multidrive/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/bhikandeshmukh/multidrive/build.yml?branch=main&style=for-the-badge&color=ea580c&labelColor=ea580c&label=Build&logo=githubactions&logoColor=fff7ed" alt="Build" /></a>
+<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-ea580c?style=for-the-badge&logo=windows&logoColor=fff7ed" alt="Windows 10 | 11" />
+<img src="https://img.shields.io/badge/Rust-ea580c?style=for-the-badge&logo=rust&logoColor=white" alt="Rust" />
+<img src="https://img.shields.io/badge/License-GPL--3.0-ea580c?style=for-the-badge&logoColor=fff7ed" alt="GPL-3.0" />
 
 </div>
 
@@ -23,7 +23,7 @@ Mount **Hugging Face Storage Buckets** and **Telegram private channels** as real
 
 <div align="center">
 
-<a href="https://github.com/bhikandeshmukh/multidrive/releases/latest"><img src="https://img.shields.io/badge/Download%20MultiDrive%20for%20Windows-0b1120?style=for-the-badge&logo=windows&logoColor=38bdf8" alt="Download MultiDrive for Windows" height="42" /></a>
+<a href="https://github.com/bhikandeshmukh/multidrive/releases/latest"><img src="https://img.shields.io/badge/Download%20MultiDrive%20for%20Windows-ea580c?style=for-the-badge&logo=windows&logoColor=fff7ed" alt="Download MultiDrive for Windows" height="42" /></a>
 
 `MultiDrive-Setup-x64.exe` (installer), `multidrive.exe` (single file) or `MultiDrive-windows-x64.zip` (portable) · Windows 10 / 11 (Home, Pro, Enterprise) · 64-bit
 
