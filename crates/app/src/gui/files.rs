@@ -522,7 +522,7 @@ impl FileBrowser {
             .px_2()
             .gap_0p5()
             .items_center()
-            .child(dis(command("cb-new", L::CirclePlus, Some("New folder"), p), busy).on_click(cx.listener(|this, _, w, cx| {
+            .child(dis(command("cb-new", L::CirclePlus, Some("New"), p).child(icon(L::ChevronDown, 10., p.text_secondary)), busy).on_click(cx.listener(|this, _, w, cx| {
                 if this.working.is_none() {
                     this.start_edit(Edit::NewFolder, w, cx)
                 }
@@ -649,7 +649,7 @@ impl FileBrowser {
                     .pr_2()
                     .gap_2p5()
                     .items_center()
-                    .child(lucide(kind.icon(), 16., kind_color(kind, p.dark)))
+                    .child(file_glyph(kind, 16., p))
                     .child(div().min_w_0().truncate().child(e.name.clone())),
             )
             .child(div().w(px(150.)).px_2().text_color(p.text_secondary).truncate().child(when_text(e.modified)))
@@ -698,7 +698,7 @@ impl FileBrowser {
                     .child(if is_image {
                         img(e.path.clone()).size_full().object_fit(ObjectFit::Cover).into_any_element()
                     } else {
-                        lucide(kind.icon(), 52., kind_color(kind, p.dark))
+                        file_glyph(kind, 52., p)
                     }),
             )
             .child(div().w_full().text_xs().text_center().text_color(p.text).truncate().child(e.name.clone()))
@@ -920,4 +920,24 @@ impl Render for FileBrowser {
             )
             .into_any_element()
     }
+}
+
+/// Explorer's filled yellow folder, drawn (tab + body); other kinds keep
+/// their coloured symbol.
+pub fn file_glyph(kind: Kind, size: f32, p: &Palette) -> AnyElement {
+    if kind != Kind::Folder {
+        return lucide(kind.icon(), size, kind_color(kind, p.dark));
+    }
+    let back = super::theme::hex(0xE8A93A);
+    let front = super::theme::hex(0xF8C850);
+    let w = size;
+    let h = size * 0.8;
+    div()
+        .size(px(size))
+        .flex_none()
+        .relative()
+        .child(div().absolute().left(px(0.)).top(px(size * 0.12)).w(px(w * 0.45)).h(px(h * 0.3)).rounded_t(px(size * 0.1)).bg(back))
+        .child(div().absolute().left(px(0.)).top(px(size * 0.2)).w(px(w)).h(px(h * 0.85)).rounded(px(size * 0.1)).bg(back))
+        .child(div().absolute().left(px(0.)).top(px(size * 0.32)).w(px(w)).h(px(h * 0.72)).rounded(px(size * 0.1)).bg(front))
+        .into_any_element()
 }

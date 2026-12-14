@@ -202,18 +202,32 @@ impl MainWindow {
                     .child(
                         h_flex()
                             .ml_1()
-                            .h(px(34.))
-                            .w(px(240.))
-                            .px_3()
+                            .mb(px(3.))
+                            .h(px(30.))
+                            .w(px(220.))
+                            .pl_3()
+                            .pr_1()
                             .gap_2()
                             .items_center()
-                            .rounded_t(RADIUS)
-                            .bg(p.tile_bg)
+                            .rounded(RADIUS)
+                            .bg(p.raised)
                             .border_1()
-                            .border_b_0()
                             .border_color(p.border)
-                            .child(icon(ic, 16., p.text_secondary))
-                            .child(div().flex_1().min_w_0().truncate().text_sm().text_color(p.text).child(title)),
+                            .child(icon(ic, 16., p.icon_tint))
+                            .child(div().flex_1().min_w_0().truncate().text_sm().text_color(p.text).child(title))
+                            .child(
+                                div()
+                                    .id("tab-close")
+                                    .size(px(22.))
+                                    .flex()
+                                    .items_center()
+                                    .justify_center()
+                                    .rounded(px(4.))
+                                    .hover(move |s| s.bg(hover))
+                                    .child(icon(L::X, 10., p.text_secondary))
+                                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                                    .on_click(cx.listener(|this, _, w, cx| this.go(Page::Drives, w, cx))),
+                            ),
                     )
                     .child(
                         div()
@@ -225,8 +239,11 @@ impl MainWindow {
                             .items_center()
                             .justify_center()
                             .rounded_full()
+                            .border_1()
+                            .border_color(p.border)
+                            .bg(p.raised)
                             .hover(move |s| s.bg(hover))
-                            .child(icon(L::Plus, 14., p.text_secondary))
+                            .child(icon(L::Plus, 12., p.text))
                             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.add_menu = !this.add_menu;
@@ -303,8 +320,8 @@ impl MainWindow {
         let search: AnyElement = if matches!(self.page, Page::Files(_)) {
             let s = self.files.read(cx).search.clone();
             div()
-                .w(px(260.))
-                .child(Input::new(&s).cleanable(true).prefix(icon(L::Search, 14., p.text_tertiary)))
+                .w(px(240.))
+                .child(Input::new(&s).appearance(false).cleanable(true).prefix(icon(L::Search, 14., p.text_secondary)))
                 .into_any_element()
         } else {
             div().into_any_element()
@@ -331,9 +348,9 @@ impl MainWindow {
                     .bg(p.hover)
                     .border_1()
                     .border_color(p.border)
-                    .child(crumbs),
+                    .child(crumbs)
+                    .child(search),
             )
-            .child(search)
             .child(icon_button("nav-activity", L::Activity, p).on_click(cx.listener(|this, _, w, cx| this.go(Page::Activity, w, cx))))
     }
 
@@ -352,16 +369,18 @@ impl MainWindow {
         h_flex()
             .id(id.into())
             .relative()
-            .h(px(32.))
-            .mx_1()
-            .px_3()
-            .gap_3()
+            .h(px(34.))
+            .mx_2()
+            .px_2p5()
+            .gap_2p5()
             .items_center()
-            .rounded(RADIUS_SM)
+            .rounded(RADIUS)
+            .border_1()
             .text_sm()
             .text_color(p.text)
-            .when(active, |d| d.bg(p.selection).child(selection_pill(p)))
-            .when(!active, move |d| d.hover(move |s| s.bg(hover)))
+            // rustyfiles: the selected place is a raised card, not a coloured bar
+            .when(active, |d| d.bg(p.raised).border_color(p.border).shadow_xs())
+            .when(!active, move |d| d.border_color(transparent_black()).hover(move |s| s.bg(hover)))
             .child(leading)
             .child(div().flex_1().min_w_0().truncate().child(label))
             .when_some(trailing, |d, t| d.child(t))
@@ -375,12 +394,12 @@ impl MainWindow {
         let page = self.page.clone();
         let is = |pg: &Page| &page == pg;
 
-        let mut col = v_flex().w(SIDEBAR_W).flex_none().h_full().pb_2();
+        let mut col = v_flex().w(SIDEBAR_W).flex_none().h_full().pt_1().pb_2().gap_0p5();
         col = col.child(
-            self.side_item("side-home", icon(L::House, 16., p.text), "Drives".into(), None, is(&Page::Drives), p)
+            self.side_item("side-home", icon(L::House, 16., p.icon_tint), "Home".into(), None, is(&Page::Drives), p)
                 .on_click(cx.listener(|this, _, w, cx| this.go(Page::Drives, w, cx))),
         );
-        col = col.child(caption(p, "This PC"));
+        col = col.child(caption(p, "Drives"));
         for (acc, st) in accounts.iter().zip(states) {
             let id = acc.id.clone();
             let active = matches!(&page, Page::Files(_)) && files_acc.as_deref() == Some(acc.id.as_str());
@@ -391,7 +410,7 @@ impl MainWindow {
             );
         }
         col = col.child(
-            self.side_item("side-add", icon(L::Plus, 16., p.text_secondary), "Add drive".into(), None, false, p)
+            self.side_item("side-add", icon(L::Plus, 16., p.icon_tint), "Add drive".into(), None, false, p)
                 .text_color(p.text_secondary)
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.add_menu = !this.add_menu;
@@ -400,17 +419,17 @@ impl MainWindow {
         );
         col = col.child(div().h(px(1.)).mx_3().my_2().bg(p.divider));
         col = col.child(
-            self.side_item("side-activity", icon(L::Activity, 16., p.text), "Activity".into(), None, is(&Page::Activity), p)
+            self.side_item("side-activity", icon(L::Activity, 16., p.icon_tint), "Activity".into(), None, is(&Page::Activity), p)
                 .on_click(cx.listener(|this, _, w, cx| this.go(Page::Activity, w, cx))),
         );
         col.child(div().flex_1())
             .child(div().h(px(1.)).mx_3().mb_2().bg(p.divider))
             .child(
-                self.side_item("side-settings", icon(L::Settings, 16., p.text), "Settings".into(), None, is(&Page::Settings), p)
+                self.side_item("side-settings", icon(L::Settings, 16., p.text_secondary), "Settings".into(), None, is(&Page::Settings), p)
                     .on_click(cx.listener(|this, _, w, cx| this.go(Page::Settings, w, cx))),
             )
             .child(
-                self.side_item("side-about", icon(L::Info, 16., p.text), "About".into(), None, is(&Page::About), p)
+                self.side_item("side-about", icon(L::Info, 16., p.text_secondary), "About".into(), None, is(&Page::About), p)
                     .on_click(cx.listener(|this, _, w, cx| this.go(Page::About, w, cx))),
             )
     }
@@ -499,7 +518,7 @@ impl MainWindow {
             .px_2()
             .gap_0p5()
             .items_center()
-            .child(command("d-add", L::CirclePlus, Some("Add drive"), p).on_click(cx.listener(|this, _, _, cx| {
+            .child(command("d-add", L::CirclePlus, Some("New"), p).child(icon(L::ChevronDown, 10., p.text_secondary)).on_click(cx.listener(|this, _, _, cx| {
                 this.add_menu = !this.add_menu;
                 cx.notify();
             })))
@@ -865,6 +884,38 @@ impl MainWindow {
             .py_6()
             .gap_1()
             .child(page_title(p, "Settings"))
+            .child(cap("Appearance"))
+            .child(group(vec![setting_row(p, L::Sun, "Theme", "Light with MultiDrive orange, dark, or as Windows is set.", {
+                let cur = super::theme::pref();
+                let seg = |id: &'static str, label: &'static str, v: super::theme::ThemePref, cx: &mut Context<Self>| {
+                    let on = cur == v;
+                    let hover = p.hover;
+                    div()
+                        .id(id)
+                        .px_3()
+                        .h(px(28.))
+                        .flex()
+                        .items_center()
+                        .rounded(px(4.))
+                        .text_sm()
+                        .cursor_pointer()
+                        .when(on, |d| d.bg(p.accent).text_color(p.accent_text))
+                        .when(!on, move |d| d.text_color(p.text).hover(move |s| s.bg(hover)))
+                        .child(label)
+                        .on_click(cx.listener(move |_, _, _, cx| super::theme::set_pref(v, cx)))
+                };
+                h_flex()
+                    .p_0p5()
+                    .gap_0p5()
+                    .rounded(RADIUS_SM)
+                    .bg(p.button_bg)
+                    .border_1()
+                    .border_color(p.button_border)
+                    .child(seg("th-light", "Light", super::theme::ThemePref::Light, cx))
+                    .child(seg("th-dark", "Dark", super::theme::ThemePref::Dark, cx))
+                    .child(seg("th-system", "System", super::theme::ThemePref::System, cx))
+            })
+            .into_any_element()]))
             .child(cap("General"))
             .child(group(vec![setting_row(
                 p,

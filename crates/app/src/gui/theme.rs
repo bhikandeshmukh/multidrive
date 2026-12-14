@@ -39,6 +39,10 @@ pub struct Palette {
     pub button_bg: Hsla,
     pub button_border: Hsla,
     pub input_bg: Hsla,
+    /// Raised surfaces: the tab, the selected sidebar place.
+    pub raised: Hsla,
+    /// Sidebar and tab icons (the orange family).
+    pub icon_tint: Hsla,
 }
 
 pub fn hex(c: u32) -> Hsla {
@@ -51,6 +55,11 @@ pub fn hexa(c: u32, a: f32) -> Hsla {
     h
 }
 
+/// Brand orange and its family.
+pub const ORANGE: u32 = 0xFF6A1A;
+pub const ORANGE_LIGHT: u32 = 0xFF8A47;
+pub const ORANGE_DARK: u32 = 0xC2410C;
+
 pub const RADIUS: Pixels = px(8.);
 pub const RADIUS_SM: Pixels = px(6.);
 pub const RADIUS_XS: Pixels = px(4.);
@@ -58,41 +67,10 @@ pub const ROW_H: Pixels = px(30.);
 pub const TITLEBAR_H: Pixels = px(40.);
 pub const SIDEBAR_W: Pixels = px(240.);
 
-/// Windows' accent palette (Light3, Light2, Light1, Base, Dark1, Dark2, Dark3) from
-/// `HKCU\...\Explorer\Accent\AccentPalette`; None off Windows or when unset.
-#[cfg(windows)]
-fn windows_accent() -> Option<[u32; 7]> {
-    use winreg::enums::HKEY_CURRENT_USER;
-    let key = winreg::RegKey::predef(HKEY_CURRENT_USER)
-        .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent")
-        .ok()?;
-    let raw = key.get_raw_value("AccentPalette").ok()?;
-    let b = raw.bytes;
-    if b.len() < 28 {
-        return None;
-    }
-    let mut out = [0u32; 7];
-    for (i, c) in out.iter_mut().enumerate() {
-        let o = i * 4;
-        *c = (u32::from(b[o]) << 16) | (u32::from(b[o + 1]) << 8) | u32::from(b[o + 2]);
-    }
-    Some(out)
-}
-
-#[cfg(not(windows))]
-fn windows_accent() -> Option<[u32; 7]> {
-    None
-}
-
-fn accent_palette() -> Option<[u32; 7]> {
-    static CACHE: std::sync::OnceLock<Option<[u32; 7]>> = std::sync::OnceLock::new();
-    *CACHE.get_or_init(windows_accent)
-}
-
 impl Palette {
     pub fn dark() -> Self {
-        // Fluent dark uses the accent's Light2 shade.
-        let accent = accent_palette().map(|a| a[1]).unwrap_or(0x60CDFF);
+        // MultiDrive orange (the rustyfiles brand colour), lighter on dark.
+        let accent = ORANGE_LIGHT;
         Palette {
             dark: true,
             window_bg: hexa(0x202020, if cfg!(windows) { 0.40 } else { 1.0 }),
@@ -116,15 +94,17 @@ impl Palette {
             button_bg: hexa(0xFFFFFF, 0.0605),
             button_border: hexa(0xFFFFFF, 0.093),
             input_bg: hexa(0xFFFFFF, 0.0605),
+            raised: hexa(0xFFFFFF, 0.09),
+            icon_tint: hex(ORANGE_LIGHT),
         }
     }
 
     pub fn light() -> Self {
-        let accent = accent_palette().map(|a| a[4]).unwrap_or(0x005FB8);
+        let accent = ORANGE;
         Palette {
             dark: false,
-            window_bg: hexa(0xF3F3F3, if cfg!(windows) { 0.30 } else { 1.0 }),
-            content_bg: hexa(0xFFFFFF, 0.50),
+            window_bg: hexa(0xE9E9E9, if cfg!(windows) { 0.30 } else { 1.0 }),
+            content_bg: hexa(0xF5F5F5, if cfg!(windows) { 0.55 } else { 1.0 }),
             card_bg: hex(0xF9F9F9),
             tile_bg: hexa(0xFFFFFF, 0.70),
             tile_hover: hexa(0xF9F9F9, 0.50),
@@ -144,13 +124,20 @@ impl Palette {
             button_bg: hexa(0xFFFFFF, 0.70),
             button_border: hexa(0x000000, 0.0578),
             input_bg: hexa(0xFFFFFF, 0.70),
+            raised: hexa(0xFFFFFF, 0.85),
+            icon_tint: hex(ORANGE),
         }
     }
 
-    /// Light or dark, as Windows is set.
+    /// As chosen in Settings (Light by default), or as Windows is set.
     pub fn for_window(window: &Window) -> Self {
         if let Some(t) = forced() {
             return t;
+        }
+        match pref() {
+            ThemePref::Light => return Self::light(),
+            ThemePref::Dark => return Self::dark(),
+            ThemePref::System => {}
         }
         match window.appearance() {
             WindowAppearance::Light | WindowAppearance::VibrantLight => Self::light(),
@@ -162,6 +149,11 @@ impl Palette {
         if let Some(t) = forced() {
             return t;
         }
+        match pref() {
+            ThemePref::Light => return Self::light(),
+            ThemePref::Dark => return Self::dark(),
+            ThemePref::System => {}
+        }
         match cx.window_appearance() {
             WindowAppearance::Light | WindowAppearance::VibrantLight => Self::light(),
             _ => Self::dark(),
@@ -169,7 +161,49 @@ impl Palette {
     }
 }
 
-/// MULTIDRIVE_THEME=dark|light overrides the Windows setting.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ThemePref {
+    Light,
+    Dark,
+    System,
+}
+
+static PREF: std::sync::RwLock<Option<ThemePref>> = std::sync::RwLock::new(None);
+
+fn pref_file() -> std::path::PathBuf {
+    crate::accounts::data_dir().join("theme.txt")
+}
+
+/// The theme chosen in Settings (saved in theme.txt; Light when unset).
+pub fn pref() -> ThemePref {
+    if let Some(p) = *PREF.read().unwrap_or_else(|e| e.into_inner()) {
+        return p;
+    }
+    let p = match std::fs::read_to_string(pref_file()).unwrap_or_default().trim() {
+        "dark" => ThemePref::Dark,
+        "system" => ThemePref::System,
+        _ => ThemePref::Light,
+    };
+    *PREF.write().unwrap_or_else(|e| e.into_inner()) = Some(p);
+    p
+}
+
+pub fn set_pref(p: ThemePref, cx: &mut App) {
+    *PREF.write().unwrap_or_else(|e| e.into_inner()) = Some(p);
+    let _ = std::fs::create_dir_all(crate::accounts::data_dir());
+    let _ = std::fs::write(
+        pref_file(),
+        match p {
+            ThemePref::Light => "light",
+            ThemePref::Dark => "dark",
+            ThemePref::System => "system",
+        },
+    );
+    apply(cx);
+    cx.refresh_windows();
+}
+
+/// MULTIDRIVE_THEME=dark|light overrides everything (screenshots).
 fn forced() -> Option<Palette> {
     match std::env::var("MULTIDRIVE_THEME").ok()?.as_str() {
         "dark" => Some(Palette::dark()),
@@ -392,4 +426,18 @@ pub fn apply(cx: &mut App) {
     t.radius = RADIUS_XS;
     t.font_size = px(14.);
     t.switch = p.text_tertiary;
+    t.switch_thumb = hex(0xFFFFFF);
+    // Components read the token copies of these colours.
+    t.tokens.primary = p.accent.into();
+    t.tokens.primary_foreground = p.accent_text.into();
+    t.tokens.primary_hover = p.accent.opacity(0.9).into();
+    t.tokens.primary_active = p.accent.opacity(0.8).into();
+    t.tokens.switch = p.text_tertiary.into();
+    t.tokens.switch_thumb = hex(0xFFFFFF).into();
+    t.tokens.ring = p.accent.into();
+    t.tokens.input = p.button_border.into();
+    t.tokens.border = p.border.into();
+    t.tokens.background = p.card_bg.into();
+    t.tokens.foreground = p.text.into();
+    t.tokens.selection = p.accent.opacity(0.35).into();
 }
