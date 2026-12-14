@@ -92,7 +92,7 @@ impl fmt::Display for Error {
             Self::Xet(msg) => write!(f, "Xet error: {msg}"),
             Self::Io(err) => write!(f, "IO error: {err}"),
             Self::Json(err) => write!(f, "JSON error: {err}"),
-            Self::Http(err) => write!(f, "HTTP error: {err}"),
+            Self::Http(err) => write!(f, "HTTP error: {}", error_chain(err)),
         }
     }
 }
@@ -186,4 +186,21 @@ mod tests {
         assert_eq!(Error::hub("x").status(), None);
         assert_eq!(Error::Xet("x".into()).status(), None);
     }
+}
+
+/// An error with all of its causes, e.g. "error sending request: client error
+/// (Connect): tcp connect error: connection refused". reqwest's own Display
+/// stops at the first line, which hides why a request failed.
+pub fn error_chain(err: &dyn std::error::Error) -> String {
+    let mut out = err.to_string();
+    let mut cur = err.source();
+    while let Some(c) = cur {
+        let text = c.to_string();
+        if !out.ends_with(&text) {
+            out.push_str(": ");
+            out.push_str(&text);
+        }
+        cur = c.source();
+    }
+    out
 }

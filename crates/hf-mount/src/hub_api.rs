@@ -463,7 +463,10 @@ async fn send_with_retry(
             }
             Err(err) if is_transient_http(&err) && attempt <= MAX_RETRIES => {
                 let delay = retry_delay(attempt);
-                warn!("{context}: transient error, retry {attempt}/{MAX_RETRIES} in {delay:?}: {err}");
+                warn!(
+                    "{context}: transient error, retry {attempt}/{MAX_RETRIES} in {delay:?}: {}",
+                    crate::error::error_chain(&err)
+                );
                 tokio::time::sleep(delay).await;
             }
             Err(err) => return Err(Error::Http(err)),
